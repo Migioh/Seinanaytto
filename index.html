@@ -113,6 +113,7 @@ dialog label.ch{display:flex;gap:.6rem;align-items:center;font-weight:400;min-he
 dialog label small,dialog .sm{font-weight:400;color:var(--dim)}
 dialog input:not([type=checkbox]),dialog textarea{background:#171819;border:1px solid #777;border-radius:.35rem;padding:.55rem .7rem;width:100%;font-size:max(1rem,16px)}
 dialog input[type=checkbox]{width:1.3rem;height:1.3rem;accent-color:#4b98ea}
+dialog select{background:#171819;border:1px solid #777;border-radius:.35rem;padding:.55rem .7rem;width:100%;min-height:44px;font-size:max(1rem,16px)}.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 fieldset{border:0;padding:0;margin:0}legend{font-weight:600;padding:0}
 .btn{display:flex;gap:.6rem;justify-content:flex-end}
 dialog button{border:1px solid #888;background:none;border-radius:.35rem;padding:.5rem 1.1rem;min-height:44px}
@@ -192,6 +193,8 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <label>Sääpaikkakunnat <small>Enintään 7, pilkulla erotettuna. Tyhjänä käytetään alueen oletuksia.</small>
       <input id="fPlaces" autocomplete="off"></label>
     <fieldset><legend>Uutislähteet</legend><div id="fNews"></div></fieldset>
+    <div class="two"><label>Uutisia enintään<select id="fMax"><option value="3">3</option><option value="6">6</option><option value="10">10</option></select></label>
+    <label>Uutiset vaihtuvat<select id="fSec"><option value="30">30 sekunnin välein</option><option value="60">Minuutin välein</option><option value="120">2 minuutin välein</option><option value="300">5 minuutin välein</option></select></label></div>
     <label>Kiinnitä kelikamera <small>Kirjoita tien tai paikan nimi ja valitse listasta. Enintään 4. Poikkeusta lähin kamera menee kiinnitetyn edelle.</small>
       <input id="fCam" list="camL" autocomplete="off"></label>
     <datalist id="camL"></datalist>
@@ -229,7 +232,7 @@ const FEED={yle:['Yle','Yle Uutiset, pääuutiset'],hs:['HS','HS, etusivu','http
 /* Uudenmaan karkea maakuntaraja: pitää Salon, Riihimäen ja Kouvolan seudun poissa */
 const UUS=[[22.7,59.6],[22.75,59.95],[23.05,60.14],[23.4,60.2],[23.55,60.3],[23.64,60.38],[23.7,60.55],[23.95,60.68],[24.6,60.68],[24.95,60.69],[25.1,60.8],[25.5,60.8],[25.7,60.7],[26.1,60.76],[26.45,60.62],[26.55,60.3],[26.6,59.6]];
 /* Asetukset tallentuvat vain tähän selaimeen */
-let S={region:'us',note:'',places:'',news:['hs','is'],pins:['C01580','C01574'],snd:false};
+let S={region:'us',note:'',places:'',news:['hs','is'],pins:['C01580','C01574'],snd:false,nMax:6,nSec:60};
 try{const o=JSON.parse(localStorage.getItem('ajo2')||'null'),v=o?null:JSON.parse(localStorage.getItem('ajo1')||'null');if(o)S={...S,...o};else if(v)S={...S,...v,region:'us',pins:v.pins?.length?v.pins:S.pins}}catch{}
 if(!REG[S.region])S.region='us';
 const save=()=>{try{localStorage.setItem('ajo2',JSON.stringify(S))}catch{}};
@@ -409,13 +412,19 @@ async function yleNews(){
   yle=d.items.map(i=>({s:'Yle',t:plain(i.title),l:i.link||'',c:plain(i.categories?.[0]),d:new Date(String(i.pubDate).replace(' ','T')+'Z')}));yleAt=Date.now()}
  catch(e){if(!yle.length||Date.now()-yleAt>180*MIN)throw e}
  return yle}
+/* Vain varsinaiset uutisosastot: urheilu, viihde, elämäntapa, kyselyt ja visailut jäävät pois. Järjestys on lehden oman etusivun järjestys. */
+const HARD=/^https:\/\/www\.(hs\.fi\/(suomi|politiikka|maailma|helsinki|pkseutu|alueet|talous)|is\.fi\/(kotimaa|politiikka|ulkomaat|taloussanomat|[a-z]+-seutu))\//;
+const main=L=>{const n=L.filter(x=>x.t&&(x.s==='Yle'||HARD.test(x.l))&&!/^(kysely|uutisvisa|visa|podcast|testi)\b/i.test(x.t)),f=n.filter(x=>isNaN(x.d)||Date.now()-x.d<DAY);return f.length?f:n};
+/* Sama uutinen usealta lähteeltä näytetään vain kerran */
+const stems=t=>new Set((t.replace(/\u00ad/g,'').toLowerCase().match(/[a-zåäö]{5,}/g)||[]).map(w=>w.slice(0,7)));
+const same=(a,b)=>{const n=[...a].filter(w=>b.has(w)).length;return n>1&&n/Math.min(a.size,b.size)>=.5};
 async function news(live){
  const K=S.news.filter(k=>FEED[k]);if(!K.length){$('news').innerHTML='<li class="empty">Valitse uutislähteet asetuksista.</li>';return}
- const R=await Promise.allSettled(K.map(async k=>k==='yle'?yleNews():[...(await xml(FEED[k][2])).querySelectorAll('item')].slice(0,12).map(i=>{const g=n=>i.querySelector(n)?.textContent.trim()||'';return {s:FEED[k][0],t:g('title'),l:g('link'),c:[...i.querySelectorAll('category')].map(x=>x.textContent.trim()).find(x=>x!=='Tilaajille')||'',d:new Date(g('pubDate'))}})));
- if(!live())return;const ok=R.filter(r=>r.value?.length).map(r=>r.value);if(!ok.length)throw Error('uutiset');
+ const R=await Promise.allSettled(K.map(async k=>k==='yle'?yleNews():[...(await xml(FEED[k][2])).querySelectorAll('item')].map(i=>{const g=n=>i.querySelector(n)?.textContent.trim()||'';return {s:FEED[k][0],t:g('title'),l:g('link'),c:[...i.querySelectorAll('category')].map(x=>x.textContent.trim()).find(x=>x!=='Tilaajille')||'',d:new Date(g('pubDate'))}})));
+ if(!live())return;const ok=R.filter(r=>r.value?.length).map(r=>main(r.value));if(!ok.length)throw Error('uutiset');
  const out0=[...new Set(K.filter((k,i)=>!R[i].value?.length).map(k=>FEED[k][0]))];$('newsT').textContent='Pääuutiset'+(out0.length?` (${out0.join(', ')} ei vastaa)`:'');
- const out=[],u=new Set;for(let i=0;i<12;i++)for(const r of ok){const x=r[i];if(x?.t&&!u.has(x.l)){u.add(x.l);out.push(x)}}
- $('news').innerHTML=out.slice(0,14).map(x=>`<li><a ${/^https:\/\//.test(x.l)?`href="${esc(x.l)}"`:''} target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><p>${esc([x.s,x.c,isNaN(x.d)?'':when(x.d)].filter(Boolean).join(' · '))}</p></li>`).join('')}
+ const out=[];for(let i=0;i<20&&out.length<S.nMax;i++)for(const r of ok){const x=r[i];if(!x||out.length>=S.nMax)continue;x.w=stems(x.t);if(!out.some(y=>y.l===x.l||same(y.w,x.w)))out.push(x)}
+ $('news').innerHTML=out.map(x=>`<li><a ${/^https:\/\//.test(x.l)?`href="${esc(x.l)}"`:''} target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><p>${esc([x.s,x.c,isNaN(x.d)?'':when(x.d)].filter(Boolean).join(' · '))}</p></li>`).join('')}
 
 /* ---- kelikamerat: ensin poikkeuksia lähimmät, sitten kiinnitetyt, loput vaihtuvat 20 sekunnin välein ---- */
 let cams=[],camAt=0,turn=0,view=0,camKey='';
@@ -451,7 +460,7 @@ async function cam(live){
 $('cams').onclick=e=>{const id=e.target.dataset?.id;if(!id)return;const on=!S.pins.includes(id);S.pins=on?[...S.pins,id].slice(-4):S.pins.filter(x=>x!==id);save();for(const b of $('cams').querySelectorAll('button')){const p=S.pins.includes(b.dataset.id);b.setAttribute('aria-pressed',p);b.textContent=p?'Irrota':'Kiinnitä'}};
 
 /* ---- pitkät listat vierivät itsestään ---- */
-const roll=()=>{for(const id of ['ann','news','worst']){const l=$(id);if(l.matches(':hover')||l.scrollHeight<=l.clientHeight+4)continue;
+const roll=ids=>{for(const id of ids){const l=$(id);if(l.matches(':hover')||l.scrollHeight<=l.clientHeight+4)continue;
  if(l.scrollTop+l.clientHeight>=l.scrollHeight-4){l.scrollTop=0;continue}
  const nx=[...l.children].find(c=>c.offsetTop+c.offsetHeight>l.scrollTop+l.clientHeight+4);if(nx)l.scrollTop=nx.offsetTop>l.scrollTop+4?nx.offsetTop:l.scrollTop+l.clientHeight}};
 
@@ -464,16 +473,16 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Poistu koko näytöstä':'Koko näyttö'};
 let draft=[];
 const drawPins=()=>{$('pins').innerHTML=draft.length?'Kiinnitetty: '+draft.map(id=>`<button type="button" data-id="${esc(id)}">${esc(cams.find(c=>c.id===id)?.n||id)} – irrota</button>`).join(' '):'Ei kiinnitettyjä kameroita. Vapaat paikat vaihtuvat 20 sekunnin välein.'};
-$('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fCam').value='';
+$('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fMax').value=S.nMax;$('fSec').value=S.nSec;$('fCam').value='';
  $('fNews').innerHTML=Object.entries(FEED).map(([k,v])=>`<label class="ch"><input type="checkbox" value="${k}" ${S.news.includes(k)?'checked':''}>${v[1]}</label>`).join('');drawPins();$('dlg').showModal()};
 const addCam=()=>{const c=cams.find(c=>c.n===$('fCam').value);if(c){if(!draft.includes(c.id))draft=[...draft,c.id].slice(-4);$('fCam').value='';drawPins()}};
 $('fCam').oninput=addCam;
 $('pins').onclick=e=>{if(e.target.dataset.id){draft=draft.filter(x=>x!==e.target.dataset.id);drawPins()}};
 $('cancel').onclick=()=>$('dlg').close();
-$('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd};save();$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('cam')};
+$('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd,nMax:+$('fMax').value||6,nSec:+$('fSec').value||60};save();newsPace();$('news').scrollTop=0;$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('cam')};
 
 job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:2e4,el:'uCam'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};
-tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000);
+tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000,['ann','worst']);let nT;const newsPace=()=>{clearInterval(nT);nT=setInterval(roll,S.nSec*1000,['news'])};newsPace();
 Object.keys(job).forEach(run);
 addEventListener('online',()=>Object.keys(job).forEach(run));
 /* Verkko-osoitteesta avattuna: kun sivusta on julkaistu uusi versio, näyttö lataa sen itse. Uusi versio pitää nähdä kahdesti peräkkäin, jotta julkaisun aikainen välitila ei aiheuta turhia latauksia. */
