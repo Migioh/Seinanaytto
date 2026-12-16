@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajojärjestelyn näyttö</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+/* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
+:root{color-scheme:dark;--bg:#1b1c1d;--panel:#262829;--line:#3c3f41;--ink:#f3f3f0;--dim:#b4b6b5;--blue:#0a56a8;--yellow:#ffcd00;--red:#f0383b;--ok:#aab1af;--green:#5fc08a}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(14px,min(1vw,1.78vh),44px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.35 Overpass,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
+h2{font-size:1.3rem;font-weight:700;line-height:1.15}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.app{height:100vh;display:grid;grid-template-rows:auto auto 1fr;overflow:hidden}
+header{background:var(--blue);display:flex;align-items:center;gap:1.2rem;padding:.6rem 1.2rem}
+h1{font-size:1.9rem;font-weight:800;line-height:1.1;white-space:nowrap}
+header select,header button{background:#ffffff1f;border:1px solid #ffffff66;border-radius:.35rem;padding:.35rem .8rem;min-height:2.4rem}
+header select option{color:#111;background:#fff}
+.sp{flex:1}
+#clock{font-size:3rem;font-weight:800;line-height:1;min-width:8.4ch;text-align:right}
+#clock small{font-size:.5em;font-weight:600;opacity:.85}
+#note{background:var(--yellow);color:#171717;font-weight:700;font-size:1.35rem;padding:.5rem 1.2rem;white-space:pre-line}
+#note:empty{display:none}
+main{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,39fr) minmax(0,32fr);min-height:0}
+main>div{display:grid;min-height:0;border-right:1px solid var(--line)}
+main>div:last-child{border:0}
+section{padding:.9rem 1.1rem;min-height:0;display:flex;flex-direction:column;gap:.6rem}
+section+section{border-top:1px solid var(--line)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.hd h2{flex:1}.up{flex:none;font-size:.9rem;color:var(--dim);white-space:nowrap}
+.up.bad{color:#171717;background:var(--yellow);font-weight:700;padding:.1rem .5rem;border-radius:.25rem}
+.list{overflow:auto;flex:1;min-height:0;scrollbar-width:none;scroll-behavior:smooth;position:relative}
+.list::-webkit-scrollbar{display:none}
+.empty{color:var(--dim);padding:.6rem 0}
+/* tienumerokilvet */
+.rd{display:inline-grid;place-items:center;min-width:2.5rem;height:1.75rem;padding:.12rem .4rem 0;border-radius:.28rem;font-weight:800;font-size:1.15rem;line-height:1;border:2px solid #fff}
+.vt{background:#c8102e;color:#fff}.kt{background:var(--yellow);color:#111;border-color:#111;box-shadow:0 0 0 1px var(--yellow)}.st{background:#fff;color:#111;border-color:#111;box-shadow:0 0 0 1px #fff}.yt{background:var(--blue);color:#fff;font-size:.95rem}.ka{background:#555;color:#fff;font-size:.9rem}
+
+.c1{grid-template-rows:1fr auto}
+#map{flex:1;min-height:0;width:100%;display:block}
+#map text{font:600 14px Overpass,Arial,sans-serif;fill:#fff;paint-order:stroke;stroke:#17191a;stroke-width:3.5px;stroke-linejoin:round}
+#map polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pulse{animation:p 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes p{from{transform:scale(.5);opacity:.9}to{transform:scale(2.4);opacity:0}}
+#times{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+#times button{background:var(--panel);border:2px solid transparent;border-radius:.35rem;padding:.4rem .3rem .45rem;display:grid;gap:.3rem;min-height:44px;font-weight:600}
+#times button[aria-pressed=true]{border-color:#fff}
+.bar{display:flex;height:.6rem;border-radius:.15rem;overflow:hidden;background:#555}
+.bar i{display:block}
+.key{display:flex;gap:1.1rem;font-size:.95rem;color:var(--dim);flex-wrap:wrap}
+.key b{display:inline-block;width:1.5rem;height:.35rem;border-radius:.2rem;margin-right:.4rem;vertical-align:middle}
+#worst{height:7.6rem;flex:none}
+#worst li{display:flex;gap:.6rem;align-items:center;height:2.5rem}
+#worst span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#worst em{font-style:normal;font-weight:700}
+
+.c2{grid-template-rows:1fr auto}
+#ann li{display:grid;grid-template-columns:3.9rem minmax(0,1fr) auto;gap:.2rem .8rem;padding:.65rem .7rem;background:var(--panel);margin-bottom:.45rem;border-radius:.35rem}
+#ann li.acc{background:#8f1719}
+#ann li.new{box-shadow:inset 0 0 0 3px var(--yellow)}
+#ann h3{margin:0;font-size:1.18rem;line-height:1.25;font-weight:700}
+#ann time{font-weight:600;white-space:nowrap}
+#ann .what{grid-column:2/4;font-size:1.03rem}
+#ann .what p{color:#e2e2df;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#ann .what b{font-weight:700;color:var(--yellow)}#ann .acc .what b{color:#fff}
+#cams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+figure{margin:0;position:relative;aspect-ratio:16/8.1;background:#111;border-radius:.3rem;overflow:hidden}
+figure img{width:100%;height:100%;object-fit:cover;display:block}
+figcaption{position:absolute;inset:auto 0 0;background:#000000b8;padding:.25rem .55rem;display:flex;justify-content:space-between;gap:.6rem;font-size:.95rem;font-weight:600}
+figcaption span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+figcaption span:last-child{font-weight:400;white-space:nowrap}
+figcaption.near{flex-wrap:wrap;gap:0 .6rem}figcaption .inc{flex:1 0 100%;display:flex;justify-content:space-between;gap:.6rem;color:var(--yellow);font-weight:700}figcaption .inc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}figcaption .inc i{flex:none;font-style:normal;white-space:nowrap}figcaption.hot{background:#8f1719e8}figcaption.hot .inc{color:#fff}figcaption.near span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+figure button{position:absolute;top:.35rem;right:.35rem;background:#000000b0;border:1px solid #ffffff80;border-radius:.3rem;font-size:.85rem;padding:.2rem .6rem;min-height:2rem;opacity:0}
+figure:hover button,figure button:focus,figure button[aria-pressed=true]{opacity:1}
+@media(hover:none){figure button{opacity:1}}
+
+.c3{grid-template-rows:auto auto minmax(0,1fr)}.c3.nohus{grid-template-rows:auto minmax(0,1fr)}.nohus #husS{display:none}
+#husS{gap:.35rem}#husS p{font-size:.9rem;color:var(--dim)}
+#hus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:.05rem .5rem}
+#hus li{display:flex;align-items:center;gap:.4rem;height:1.85rem;padding:0 .3rem;border-radius:.3rem}
+#hus li.full{background:#8f1719}#hus li.old{opacity:.55}
+#hus svg{width:2.6rem;height:1.45rem;flex:none}
+#hus span{flex:1;font-size:.92rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hus b{font-size:1.15rem;font-weight:800;white-space:nowrap}#hus small{font-size:.85em;font-weight:400;color:#d5d7d5}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th:first-child{width:22%}th:nth-child(2){width:13%}th:nth-child(3){width:17%;white-space:nowrap}
+th{font-weight:600;color:var(--dim);font-size:.95rem;text-align:right;padding:0 .3rem .25rem}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{border-top:1px solid var(--line);padding:.2rem .3rem;text-align:right;white-space:nowrap}
+td:first-child{font-weight:700;font-size:1.1rem;overflow:hidden;text-overflow:ellipsis}
+td:first-child small{display:block;color:var(--yellow);font-weight:600;line-height:1.1}
+.now{font-size:1.65rem;font-weight:800;line-height:1}
+.wind.hi{color:var(--yellow);font-weight:700}
+td small{color:var(--dim);font-size:.85em}
+td svg{width:1.75rem;height:1.75rem;vertical-align:middle;margin-right:.25rem}
+#news li{padding:.6rem 0;border-top:1px solid var(--line)}
+#news li:first-child{border:0;padding-top:0}
+#news a{color:inherit;text-decoration:none;font-size:1.2rem;font-weight:600;line-height:1.25;display:block}
+#news a:hover{text-decoration:underline}
+#news p{color:var(--dim);font-size:.95rem;margin-top:.15rem}
+
+dialog{background:var(--panel);color:var(--ink);border:1px solid #666;border-radius:.6rem;width:min(38rem,94vw);padding:1.3rem;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:1rem;margin-top:.9rem}
+dialog label{display:grid;gap:.3rem;font-weight:600}
+dialog label.ch{display:flex;gap:.6rem;align-items:center;font-weight:400;min-height:2.2rem}
+dialog label small,dialog .sm{font-weight:400;color:var(--dim)}
+dialog input:not([type=checkbox]),dialog textarea{background:#171819;border:1px solid #777;border-radius:.35rem;padding:.55rem .7rem;width:100%;font-size:max(1rem,16px)}
+dialog input[type=checkbox]{width:1.3rem;height:1.3rem;accent-color:#4b98ea}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;padding:0}
+.btn{display:flex;gap:.6rem;justify-content:flex-end}
+dialog button{border:1px solid #888;background:none;border-radius:.35rem;padding:.5rem 1.1rem;min-height:44px}
+dialog .go{background:#fff;color:#111;font-weight:700}
+
+@media(max-width:1000px){
+ html{font-size:16px}
+ .app{height:auto;overflow:visible}
+ header{flex-wrap:wrap;gap:.6rem}#clock{font-size:2.2rem}h1{font-size:1.4rem}.sp{display:none}
+ main{grid-template-columns:minmax(0,1fr)}
+ main>div{border-right:0;border-bottom:1px solid var(--line);display:block}
+ main>.c2{order:-1}
+ #map{height:70vh;flex:none}
+ .list{overflow:visible}#worst{height:auto}
+ .hd{flex-wrap:wrap;gap:.2rem 1rem}
+ td svg{width:1.3rem;height:1.3rem;margin:0}.now{font-size:1.3rem}td small{display:block}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1 id="date"></h1>
+  <select id="region" aria-label="Alue"></select>
+  <button id="open" type="button">Asetukset</button>
+  <button id="full" type="button">Koko näyttö</button>
+  <span class="sp"></span>
+  <div id="clock"></div>
+</header>
+<div id="note" role="status"></div>
+<main>
+  <div class="c1">
+    <section>
+      <div class="hd"><h2 id="roadT">Ajokeli</h2><span class="up" id="uRoad">Haetaan…</span></div>
+      <svg id="map" role="img" aria-label="Päätieverkon ajokeli ja liikennetiedotteet kartalla"></svg>
+      <div class="key"><span><b style="background:var(--ok)"></b>Normaali</span><span><b style="background:var(--yellow)"></b>Huono</span><span><b style="background:var(--red)"></b>Erittäin huono</span><span><b style="background:#6d7476;height:.15rem"></b>Ei kelitietoa</span><span><b style="background:#1f7fe0;width:.75rem;height:.75rem;border-radius:50%;border:2px solid #fff"></b>Tiedote</span></div>
+      <div id="times"></div>
+    </section>
+    <section>
+      <h2 id="worstT">Heikoimmat osuudet</h2>
+      <ul class="list" id="worst"></ul>
+    </section>
+  </div>
+  <div class="c2">
+    <section>
+      <div class="hd"><h2 id="annT">Liikennetiedotteet</h2><span class="up" id="uAnn">Haetaan…</span></div>
+      <ul class="list" id="ann"></ul>
+    </section>
+    <section>
+      <div class="hd"><h2 id="camT">Kelikamerat</h2><span class="up" id="uCam">Haetaan…</span></div>
+      <div id="cams"></div>
+    </section>
+  </div>
+  <div class="c3">
+    <section>
+      <div class="hd"><h2>Sää</h2><span class="up" id="uWx">Haetaan…</span></div>
+      <table><thead id="wxh"></thead><tbody id="wx"></tbody></table>
+    </section>
+    <section id="husS">
+      <div class="hd"><h2 id="husT">Päivystykset</h2><span class="up" id="uHus">Haetaan…</span></div>
+      <ul id="hus"></ul>
+      <p id="husN"></p>
+    </section>
+    <section>
+      <div class="hd"><h2 id="newsT">Pääuutiset</h2><span class="up" id="uNews">Haetaan…</span></div>
+      <ul class="list" id="news"></ul>
+    </section>
+  </div>
+</main>
+</div>
+
+<dialog id="dlg">
+  <h2>Asetukset</h2>
+  <form id="form" method="dialog">
+    <label>Oma tiedote näytön yläreunaan
+      <textarea id="fNote" rows="2" placeholder="Esim. Terminaalin portti 3 pois käytöstä klo 14 asti"></textarea></label>
+    <label>Sääpaikkakunnat <small>Enintään 7, pilkulla erotettuna. Tyhjänä käytetään alueen oletuksia.</small>
+      <input id="fPlaces" autocomplete="off"></label>
+    <fieldset><legend>Uutislähteet</legend><div id="fNews"></div></fieldset>
+    <label>Kiinnitä kelikamera <small>Kirjoita tien tai paikan nimi ja valitse listasta. Enintään 4. Poikkeusta lähin kamera menee kiinnitetyn edelle.</small>
+      <input id="fCam" list="camL" autocomplete="off"></label>
+    <datalist id="camL"></datalist>
+    <p class="sm" id="pins"></p>
+    <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
+    <p class="sm">Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
+    <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TZ='Europe/Helsinki',TIE='https://tie.digitraffic.fi/api/',MIN=6e4;
+const fmt=o=>new Intl.DateTimeFormat('fi-FI',{timeZone:TZ,...o});
+const fT=fmt({hour:'2-digit',minute:'2-digit'}),fD=fmt({day:'numeric',month:'numeric'}),fH=fmt({hour:'numeric'}),fS=fmt({second:'2-digit'}),fL=fmt({weekday:'long',day:'numeric',month:'long'});
+const when=d=>{d=new Date(d);return fD.format(d)===fD.format(new Date())?fT.format(d):fD.format(d)};
+
+/* Alueet: länsi, etelä, itä, pohjoinen */
+const REG={
+ fi:['Koko Suomi',[20.6,59.75,31.6,70.1],['Helsinki','Turku','Tampere','Jyväskylä','Kuopio','Oulu','Rovaniemi']],
+ us:['Uusimaa',[22.85,59.78,26.55,60.82],['Helsinki','Vantaa','Espoo','Lohja','Hyvinkää','Porvoo'],['Uusimaa']],
+ lo:['Lounais-Suomi',[20.9,59.8,23.8,62.2],['Turku','Salo','Rauma','Pori','Huittinen','Loimaa'],['Varsinais-Suomi', 'Satakunta']],
+ ha:['Pirkanmaa ja Häme',[22.5,60.5,26.4,62.4],['Tampere','Hämeenlinna','Lahti','Forssa','Riihimäki','Parkano'],['Pirkanmaa', 'Kanta-Häme', 'Päijät-Häme']],
+ ka:['Kaakkois-Suomi',[25.9,60.3,30.2,62],['Kouvola','Kotka','Hamina','Lappeenranta','Imatra'],['Kymenlaakso', 'Etelä-Karjala']],
+ po:['Pohjanmaa',[20.9,61.9,25,64.4],['Vaasa','Seinäjoki','Kokkola','Kauhajoki','Pietarsaari'],['Pohjanmaa', 'Etelä-Pohjanmaa', 'Keski-Pohjanmaa']],
+ ks:['Keski-Suomi',[24.1,61.4,26.9,63.6],['Jyväskylä','Äänekoski','Jämsä','Viitasaari','Saarijärvi'],['Keski-Suomi']],
+ it:['Itä-Suomi',[26.1,61.4,31.4,64.1],['Kuopio','Joensuu','Mikkeli','Savonlinna','Varkaus','Iisalmi'],['Pohjois-Savo', 'Pohjois-Karjala', 'Etelä-Savo']],
+ ou:['Oulu ja Kainuu',[23.9,63.5,30.4,66.3],['Oulu','Kajaani','Raahe','Ylivieska','Kuusamo','Pudasjärvi'],['Pohjois-Pohjanmaa', 'Kainuu']],
+ la:['Lappi',[20.6,65.6,30.1,70.1],['Rovaniemi','Kemi','Tornio','Sodankylä','Ivalo','Muonio'],['Lappi']]};
+const CITY=[['Vantaa',25.04,60.3],['Espoo',24.66,60.21],['Helsinki',24.94,60.17,1],['Turku',22.27,60.45,1],['Tampere',23.76,61.5,1],['Vaasa',21.62,63.1,1],['Jyväskylä',25.75,62.24,1],['Kuopio',27.68,62.89,1],['Oulu',25.47,65.01,1],['Rovaniemi',25.72,66.5,1],['Joensuu',29.76,62.6,1],['Ivalo',27.54,68.66,1],['Lappeenranta',28.19,61.06,1],['Kajaani',27.73,64.23,1],['Pori',21.8,61.49],['Lahti',25.66,60.98],['Kouvola',26.7,60.87],['Hämeenlinna',24.46,60.99],['Seinäjoki',22.84,62.79],['Kokkola',23.13,63.84],['Mikkeli',27.27,61.69],['Kemi',24.56,65.74],['Kuusamo',29.18,65.96],['Sodankylä',26.59,67.42],['Salo',23.13,60.38],['Lohja',24.07,60.25],['Porvoo',25.66,60.39],['Hamina',27.2,60.57],['Imatra',28.77,61.19],['Hanko',22.97,59.83],['Loviisa',26.22,60.46],['Järvenpää',25.09,60.47],['Karkkila',24.21,60.53],['Mäntsälä',25.32,60.64],['Karjaa',23.66,60.07],['Rauma',21.51,61.13],['Hyvinkää',24.86,60.63],['Kotka',26.95,60.47],['Iisalmi',27.19,63.56],['Savonlinna',28.88,61.87],['Äänekoski',25.73,62.6],['Ylivieska',24.55,64.07],['Muonio',23.68,67.95],['Forssa',23.62,60.81]];
+const FEED={yle:['Yle','Yle Uutiset, pääuutiset'],hs:['HS','HS, etusivu','https://www.hs.fi/rss/teasers/etusivu.xml'],is:['IS','IS, etusivu','https://www.is.fi/rss/teasers/etusivu.xml'],hk:['HS','HS, Suomi','https://www.hs.fi/rss/suomi.xml'],ik:['IS','IS, kotimaa','https://www.is.fi/rss/kotimaa.xml']};
+
+/* Uudenmaan karkea maakuntaraja: pitää Salon, Riihimäen ja Kouvolan seudun poissa */
+const UUS=[[22.7,59.6],[22.75,59.95],[23.05,60.14],[23.4,60.2],[23.55,60.3],[23.64,60.38],[23.7,60.55],[23.95,60.68],[24.6,60.68],[24.95,60.69],[25.1,60.8],[25.5,60.8],[25.7,60.7],[26.1,60.76],[26.45,60.62],[26.55,60.3],[26.6,59.6]];
+/* Asetukset tallentuvat vain tähän selaimeen */
+let S={region:'us',note:'',places:'',news:['hs','is'],pins:['C01580','C01574'],snd:false};
+try{const o=JSON.parse(localStorage.getItem('ajo2')||'null'),v=o?null:JSON.parse(localStorage.getItem('ajo1')||'null');if(o)S={...S,...o};else if(v)S={...S,...v,region:'us',pins:v.pins?.length?v.pins:S.pins}}catch{}
+if(!REG[S.region])S.region='us';
+const save=()=>{try{localStorage.setItem('ajo2',JSON.stringify(S))}catch{}};
+const box=()=>REG[S.region][1];
+const inB=(lon,lat,b=box())=>lon>=b[0]&&lon<=b[2]&&lat>=b[1]&&lat<=b[3];
+
+/* Alueen raja: tarkat maakunnat kun kartta-aineisto on ladattu, sitä ennen karkea raja */
+const ring=(R,x,y)=>{let k=false;for(const r of R)for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],c=r[j];if(a[1]>y!==c[1]>y&&x<(c[0]-a[0])*(y-a[1])/(c[1]-a[1])+a[0])k=!k}return k};
+const prov=()=>REG[S.region][3];
+const inA=(x,y)=>{if(S.region==='fi')return true;if(G.land)return G.land.some(m=>prov().includes(m.n)&&x>=m.b[0]&&x<=m.b[2]&&y>=m.b[1]&&y<=m.b[3]&&ring(m.r,x,y));return S.region==='us'?ring([UUS],x,y):inB(x,y)};
+const annIn=a=>S.region==='fi'||(a.prov?prov().includes(a.prov):!!a.p&&inA(a.p[0],a.p[1]));
+const G={land:null,lakes:null,main:null,other:null};
+const get=async(u,k='json',ms=30000)=>{const r=await fetch(u,{signal:AbortSignal.timeout(ms),cache:'no-store'});if(!r.ok)throw Error(r.status);return r[k]()};
+const xml=async u=>new DOMParser().parseFromString(await get(u,'text'),'text/xml');
+
+/* Jokainen lähde päivittyy omassa tahdissaan. Katkos näkyy keltaisena, vanhat tiedot jäävät näkyviin. */
+const job={};
+const run=async n=>{const j=job[n];clearTimeout(j.t);const g=j.g=(j.g||0)+1;
+ try{await j.f(()=>g===j.g);if(g!==j.g)return;j.ok=Date.now();j.err=0}catch(e){if(g!==j.g)return;j.err=1;console.warn(n,e)}
+ stamp();j.t=setTimeout(run,j.err?Math.min(j.ms,MIN):j.ms,n)};
+const stamp=()=>{for(const n in job){const j=job[n],el=$(j.el);if(!el)continue;const bad=j.err||(j.ok&&Date.now()-j.ok>3*j.ms);
+ if(!j.ok&&!j.err)continue;
+ el.className='up'+(bad?' bad':'');el.textContent=bad?(j.ok?'Yhteys poikki, tiedot klo '+fT.format(j.ok):'Ei yhteyttä, yritetään uudelleen'):'Päivitetty '+fT.format(j.ok)}};
+
+/* ---- tienumerokilpi ---- */
+const sign=n=>{n=+n;return n?`<span class="rd ${n<40?'vt':n<100?'kt':n<1000?'st':'yt'}">${n}</span>`:'<span class="rd ka">Katu</span>'};
+
+/* ---- ajokeli ja kartta ---- */
+let sec=[],secAt=0,fc={},step=0,ann=[],back;
+const RANK={NORMAL_CONDITION:0,POOR_CONDITION:1,EXTREMELY_POOR_CONDITION:2};
+const COL=['#aab1af','var(--yellow)','var(--red)'];
+const SURF={DRY:'kuiva',MOIST:'kostea',WET:'märkä',SLUSH:'sohjoa',FROST:'kuuraa',PARTLY_ICY:'osin jäinen',ICE:'jäinen',SNOW:'lunta'};
+const rk=(s,i)=>RANK[fc[s.id]?.[i]?.overallRoadCondition]??-1;
+let rKey='',rVal=[];const inReg=()=>{const k=S.region+secAt+!!G.land;if(k!==rKey){rKey=k;rVal=sec.filter(s=>s.c.some(p=>inA(p[0],p[1])))}return rVal};
+async function road(live){
+ if(!sec.length||Date.now()-secAt>864e5){const d=await get(TIE+'weather/v2/forecast-sections-simple');sec=d.features.filter(f=>f.properties.roadNumber<1000).map(f=>({id:f.id,n:f.properties.roadNumber,d:f.properties.description,c:f.geometry.coordinates}));secAt=Date.now();if(G.raw)join()}
+ const d=await get(TIE+'weather/v2/forecast-sections-simple/forecasts');if(!live())return;
+ fc=Object.fromEntries(d.forecastSections.map(x=>[x.id,x.forecasts]));drawRoad()}
+function drawRoad(){
+ const L=inReg(),any=L.map(s=>fc[s.id]).find(Boolean);drawMap();if(!any)return;
+ const share=i=>{const r=L.map(s=>rk(s,i)).filter(x=>x>=0),n=r.length||1;return [0,1,2].map(k=>r.filter(x=>x===k).length/n*100)};
+ $('times').innerHTML=any.map((q,i)=>{const p=share(i);return `<button type="button" data-i="${i}" aria-pressed="${i===step}" title="Huono ${Math.round(p[1])} %, erittäin huono ${Math.round(p[2])} % tieosuuksista">${i?'klo '+esc(fH.format(new Date(q.time)).replace(/\D/g,'')):'Nyt'}<span class="bar">${p.map((v,k)=>`<i style="width:${v}%;background:${COL[k]}"></i>`).join('')}</span></button>`}).join('');
+ const p=share(step),t=step?'klo '+fH.format(new Date(any[step].time)).replace(/\D/g,''):'nyt';
+ const pr=v=>v>0&&v<1?'alle 1\u00a0%':Math.round(v)+'\u00a0%';
+ $('roadT').textContent=p[2]?`Erittäin huono keli ${t}: ${pr(p[2])} osuuksista`:p[1]?`Huono keli ${t}: ${pr(p[1])} osuuksista`:`Ajokeli ${t}: normaali`;
+ const W=L.filter(s=>rk(s,step)>0).sort((a,b)=>rk(b,step)-rk(a,step)||a.n-b.n),top=W.filter(s=>rk(s,step)===2);
+ const show=(top.length?top:W).slice(0,30);
+ $('worstT').textContent=top.length?`Erittäin huono keli ${t}: ${top.length} ${top.length===1?'osuus':'osuutta'}`:W.length?`Huono keli ${t}: ${W.length} ${W.length===1?'osuus':'osuutta'}`:'Ei huonon kelin osuuksia';
+ $('worst').innerHTML=show.map(s=>{const q=fc[s.id][step];return `<li>${sign(s.n<1000?s.n:0)}<span>${esc(s.d.replace(/^[^:]{1,8}:\s*/,''))}</span><em style="color:${COL[rk(s,step)]}">${esc(SURF[q.roadCondition]||'')}</em><span>${q.roadTemperature==null?'':deg(q.roadTemperature)}</span></li>`}).join('')||'<li class="empty">Päätiet ovat normaalissa ajokunnossa.</li>'}
+const deg=v=>(Math.round(v)||0).toString().replace('-','−')+'°';
+$('times').onclick=e=>{const b=e.target.closest('button');if(!b)return;step=+b.dataset.i;drawRoad();clearTimeout(back);if(step)back=setTimeout(()=>{step=0;drawRoad()},2*MIN)};
+
+/* ---- kartta-aineisto: maakunnat ja rannat (Tilastokeskus), järvet (Natural Earth), tarkka tiegeometria (Fintraffic) ---- */
+const RAD=Math.PI/180,tm=(l,b)=>{const d=(l-27)*RAD,f=b*RAD;return [Math.atanh(Math.cos(f)*Math.sin(d)),Math.atan2(Math.tan(f),Math.cos(d))]}; /* sama karttaprojektio kuin suomalaisissa kartoissa, keskimeridiaani 27° */
+const multi=(g,t)=>g.type===t?[g.coordinates]:g.coordinates;
+const thin=(L,e)=>{const r=[L[0]];for(let i=1;i<L.length-1;i++){const a=r.at(-1),b=L[i];if(Math.abs(a[0]-b[0])>e*2||Math.abs(a[1]-b[1])>e)r.push(b)}if(L.length>1)r.push(L.at(-1));return r};
+const chain=L=>{const o=[];for(const l of L){const e=o.at(-1)?.at(-1);if(e&&Math.abs(e[0]-l[0][0])<4e-4&&Math.abs(e[1]-l[0][1])<2e-4)o.at(-1).push(...l.slice(1));else o.push([...l])}return o};
+const off=(p,c)=>{let m=1e9;for(let i=1;i<c.length;i++){const ax=c[i-1][0]*.47,ay=c[i-1][1],dx=c[i][0]*.47-ax,dy=c[i][1]-ay,px=p[0]*.47,t=Math.max(0,Math.min(1,((px-ax)*dx+(p[1]-ay)*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(ax+t*dx-px,ay+t*dy-p[1])*111)}return m};
+let geoV=0;
+/* Kelitieto liitetään tarkkaan tiehen saman tienumeron lähimmästä kelijaksosta */
+function join(){const by={};for(const s of sec)(by[s.n]??=[]).push(s);const main={},other=[];
+ for(const [n,l] of G.raw){const p=l[l.length>>1];let b=null,m=12;for(const s of by[n]||[]){const d=off(p,s.c);if(d<m){m=d;b=s}}if(b)(main[b.id]??=[]).push(l);else other.push([n,l])}
+ G.main=main;G.other=other;geoV++}
+async function geo(){
+ const part=[async()=>{if(G.land)return;const d=await get('https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:4326&typeNames=tilastointialueet:maakunta1000k','json',120000);
+   G.land=d.features.map(f=>{const r=multi(f.geometry,'Polygon').flat(),b=[99,99,-99,-99];for(const k of r)for(const p of k){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1])}return {n:f.properties.nimi,r,b}})},
+  async()=>{if(G.lakes)return;const d=await get('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_10m_lakes.geojson','json',120000);
+   G.lakes=d.features.map(f=>multi(f.geometry,'Polygon').flat()).filter(r=>{const p=r[0][0];return p[0]>19&&p[0]<33&&p[1]>59.6&&p[1]<70.5})},
+  async()=>{if(G.raw)return;const d=await get(TIE+'weather/v2/forecast-sections?simplified=true','json',180000);
+   G.raw=d.features.filter(f=>f.properties.roadNumber<1000).flatMap(f=>chain(multi(f.geometry,'LineString')).map(l=>[f.properties.roadNumber,thin(l,2e-4)]));if(sec.length)join()}];
+ const R=await Promise.allSettled(part.map(async f=>{await f();geoV++;drawRoad();if(seen)drawAnn()})),bad=R.find(x=>x.reason);if(bad)throw bad.reason}
+
+let mKey='',V=null;
+function drawMap(){
+ const svg=$('map'),w=svg.clientWidth,h=svg.clientHeight;if(!w||!h||!sec.length)return;
+ const fi=S.region==='fi',f=Math.max(1,Math.min(w,h)/480),key=[w,h,S.region,geoV,secAt].join();
+ if(key!==mKey){mKey=key;
+  let x0=9,x1=-9,y0=9,y1=-9;const ext=(a,b)=>{const q=tm(a,b);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])};
+  const sel=G.land?.filter(m=>fi?m.n!=='Ahvenanmaa':prov().includes(m.n));
+  if(sel)for(const m of sel)for(const k of m.r)for(const p of k)ext(p[0],p[1]);else{const b=box();ext(b[0],b[1]);ext(b[2],b[1]);ext(b[0],b[3]);ext(b[2],b[3])}
+  const pad=10,z=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0)),low=fi?0:Math.max(0,h-2*pad-(y1-y0)*z)*.2;
+  const P=(l,b)=>{const q=tm(l,b);return [w/2+(q[0]-(x0+x1)/2)*z,h/2+low-(q[1]-(y0+y1)/2)*z]};
+  const path=(L,e,c)=>{let o='';for(const l of L){const t=[];let a=1e9,b=-1e9,g=1e9,j=-1e9,lx,ly;l.forEach((p,i)=>{const q=P(p[0],p[1]);if(!i||i===l.length-1||Math.abs(q[0]-lx)+Math.abs(q[1]-ly)>e){[lx,ly]=q;t.push(lx.toFixed(1)+' '+ly.toFixed(1));a=Math.min(a,lx);b=Math.max(b,lx);g=Math.min(g,ly);j=Math.max(j,ly)}});
+   if(b<-5||a>w+5||j<-5||g>h+5||(c&&b-a<1.5&&j-g<1.5))continue;o+='M'+t.join('L')+(c?'Z':'')}return o};
+  let o='';
+  for(const m of G.land||[])o+=`<path d="${path(m.r,1,1)}" fill="${fi||prov().includes(m.n)?'#3b3f40':'#292c2d'}" stroke="#17191a" stroke-width=".8" fill-rule="evenodd"/>`;
+  if(G.lakes)o+=`<path d="${G.lakes.map(r=>path(r,.8,1)).join('')}" fill="#1c3346" fill-rule="evenodd"/>`;
+  if(G.other)o+=`<path d="${path(G.other.filter(x=>x[0]<(fi?100:1000)).map(x=>x[1]),1.2)}" fill="none" stroke="#6d7476" stroke-width="${(fi?.8:1)*f}"/>`;
+  const D=sec.map(s=>[s.id,path(G.main?.[s.id]||[s.c],1)]).filter(x=>x[1]),W=(fi?2.2:3.4)*f;
+  o+=`<path d="${D.map(x=>x[1]).join('')}" fill="none" stroke="#17191a" stroke-width="${W+2}" stroke-linecap="round" stroke-linejoin="round"/><g id="rds" fill="none" stroke-width="${W}" stroke-linecap="round" stroke-linejoin="round">${D.map(x=>`<path data-s="${esc(x[0])}" d="${x[1]}"/>`).join('')}</g>`;
+  /* kaupunkien nimet ja tienumerot niin, etteivät ne osu päällekkäin */
+  const B=[],hit=b=>B.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);let txt='';
+  for(const c of [...CITY].sort((a,b)=>(b[3]||0)-(a[3]||0))){if(fi&&!c[3])continue;const [x,y]=P(c[1],c[2]);if(x<4||x>w-4||y<14||y>h-4)continue;const n=c[0].length*7.6*f;
+   for(const [bx,by] of [[x+7*f,y+4*f],[x-7*f-n,y+4*f],[x-n/2,y-8*f],[x-n/2,y+18*f]]){const q=[bx-2,by-12*f,bx+n+2,by+4*f];if(q[0]<0||q[2]>w||hit(q))continue;B.push(q,[x-4,y-4,x+4,y+4]);txt+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${2.8*f}" fill="#fff" stroke="#17191a"/><text x="${bx.toFixed(1)}" y="${by.toFixed(1)}" style="font-size:${13.5*f}px">${c[0]}</text>`;break}}
+  const cnt={};for(const s of [...sec].sort((a,b)=>a.n-b.n)){if((cnt[s.n]||0)>=(fi?1:2))continue;const m=s.c[s.c.length>>1];let nd=9,np=m;for(const l of G.main?.[s.id]||[])for(const p of l){const d=Math.hypot((p[0]-m[0])*.47,p[1]-m[1]);if(d<nd){nd=d;np=p}}
+   const [x,y]=P(np[0],np[1]),n=(String(s.n).length*7+8)*f,k=8*f,q=[x-n/2,y-k,x+n/2,y+k];if(q[0]<2||q[2]>w-2||q[1]<2||q[3]>h-2||hit([q[0]-3,q[1]-3,q[2]+3,q[3]+3]))continue;B.push(q);cnt[s.n]=(cnt[s.n]||0)+1;const vt=s.n<40,kt=s.n<100;
+   txt+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="${-n/2}" y="${-k}" width="${n}" height="${2*k}" rx="${3*f}" fill="${vt?'#c8102e':kt?'#ffcd00':'#fff'}" stroke="${vt?'#fff':'#111'}"/><text y="${4.2*f}" text-anchor="middle" style="font-weight:800;stroke:none;font-size:${11.5*f}px;fill:${vt?'#fff':'#111'}">${s.n}</text></g>`}
+  svg.innerHTML=o+txt+'<g id="evs"></g>';V=P}
+ const g=$('rds'),q=[...g.children].map(e=>[e,rk({id:e.dataset.s},step)]).sort((a,b)=>a[1]-b[1]);for(const [e,k] of q)e.setAttribute('stroke',k<0?'#7c8385':['#aab1af','#ffcd00','#f0383b'][k]);g.append(...q.map(x=>x[0]));
+ let o='';for(const a of [...ann].reverse())if(a.p){const [X,Y]=V(a.p[0],a.p[1]),x=X.toFixed(1),y=Y.toFixed(1),R=7*f;
+  o+=a.acc?`<circle class="pulse" cx="${x}" cy="${y}" r="${R*1.5}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${R}" fill="#f0383b" stroke="#fff" stroke-width="${2.5*f}"><title>${esc(a.t)}</title></circle>`:`<circle cx="${x}" cy="${y}" r="${R*.7}" fill="#1f7fe0" stroke="#fff" stroke-width="${2*f}"><title>${esc(a.t)}</title></circle>`}
+ $('evs').innerHTML=o}
+const ro=new ResizeObserver(()=>drawMap());ro.observe($('map'));
+
+/* ---- liikennetiedotteet ---- */
+let all=[],seen=null;
+const mid=g=>{if(!g)return null;let c=g.coordinates;if(g.type==='GeometryCollection')return mid(g.geometries?.[0]);while(Array.isArray(c?.[0]?.[0]))c=c[0];return Array.isArray(c?.[0])?c[c.length>>1]:c};
+async function traffic(live){
+ const d=await get(TIE+'traffic-message/v2/traffic-announcements');if(!live())return;
+ all=d.features.map(f=>{const q=f.properties,a=q.announcements?.find(x=>x.language==='fi')||q.announcements?.[0]||{},r=a.locationDetails?.roadAddressLocation?.primaryPoint,type=(q.trafficAnnouncementType||'').toLowerCase().replace(/_/g,' ');
+  const names=(a.features||[]).map(x=>x.name).filter(Boolean),age=Date.now()-new Date(q.releaseTime);
+  const ended=type==='ended'||type==='retracted',over=/tilanne ohi/i.test(a.title||'');
+  return {id:q.situationId,time:q.releaseTime,end:a.timeAndDuration?.endTime,p:mid(f.geometry),ended,
+   over,prov:r?.province,acc:!ended&&!over&&(/accident/.test(type)||(names.some(n=>/onnettomuus/i.test(n))&&age<864e5)),
+   closed:!over&&names.some(n=>/^tie on suljettu/i.test(n)),road:r?.roadAddress?.road,
+   t:(a.title||'').replace(/^Tie \d+,?\s*(eli\s*)?/,'').replace(/\s*(Ensitiedote liikenneonnettomuudesta|Liikennetiedote( onnettomuudesta)?|Ensitiedote)\.?/,'').trim().replace(/\.$/,'')||'Liikennetiedote',
+   pl:(a.location?.description||'').match(/Tarkempi paikka:\s*([^\n]+)/)?.[1]||'',names,com:(a.comment||'').replace(/\s+/g,' ').trim()}}).filter(a=>!a.ended);
+ const fresh=all.filter(a=>a.acc&&seen&&!seen.has(a.id)&&annIn(a));
+ const now=Date.now();seen??=new Map(all.map(a=>[a.id,0]));all.forEach(a=>{if(!seen.has(a.id))seen.set(a.id,now)});
+ if(fresh.length&&S.snd)beep();drawAnn()}
+function drawAnn(){
+ ann=all.filter(annIn).sort((a,b)=>b.acc-a.acc||new Date(b.time)-new Date(a.time));
+ const n=ann.filter(a=>a.acc).length,c=ann.filter(a=>a.closed).length;
+ $('annT').textContent=[n?n+(n===1?' onnettomuus':' onnettomuutta'):'Ei onnettomuustiedotteita',c?c+(c===1?' suljettu tie':' suljettua tietä'):''].filter(Boolean).join(', ');
+ $('ann').innerHTML=ann.map(a=>`<li class="${a.acc?'acc':''} ${Date.now()-(seen.get(a.id)||0)<10*MIN?'new':''}">${sign(a.road)}<h3>${esc(a.t)}</h3><time>${when(a.time)}</time><div class="what"><b>${esc(a.names.slice(0,3).join(', '))}</b>${a.end&&!a.acc?' · '+(new Date(a.end)-Date.now()>864e5?fD.format(new Date(a.end))+' asti':'klo '+fT.format(new Date(a.end))+' asti'):''}${a.pl||a.com?`<p>${esc([a.pl,a.com].filter(Boolean).join(' – '))}</p>`:''}</div></li>`).join('')||'<li class="empty" style="display:block">Alueella ei ole voimassa olevia tiedotteita.</li>';
+ drawMap();follow()}
+let ac;
+const beep=()=>{try{ac??=new AudioContext();ac.resume();[0,.28].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=i?880:660;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)})}catch{}};
+
+/* ---- sää ---- */
+const FMI='https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=';
+const iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
+const rows=async u=>{const r={};for(const e of (await xml(FMI+u)).getElementsByTagNameNS('*','BsWfsElement')){const g=n=>e.getElementsByTagNameNS('*',n)[0].textContent.trim();(r[g('Time')]??={})[g('ParameterName')]=parseFloat(g('ParameterValue'))}return Object.entries(r).sort((a,b)=>a[0]<b[0]?-1:1)};
+const last=(r,k)=>r.map(x=>x[1][k]).filter(Number.isFinite).at(-1);
+const places=()=>{const p=S.places.split(',').map(x=>x.trim()).filter(Boolean);return (p.length?p:REG[S.region][2]).slice(0,7)};
+const cloud='<path d="M9 25a6 6 0 0 1 0-12 8 8 0 0 1 15.4 2A5 5 0 0 1 24 25z" fill="#cfd4d5"/>',sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffcd00"/>`;
+const drop=a=>a.map(x=>`<path d="M${x} 27l-1.6 4" stroke="#62b1ff" stroke-width="2.2" stroke-linecap="round"/>`).join(''),flake=a=>a.map(x=>`<circle cx="${x}" cy="29" r="1.8" fill="#fff"/>`).join('');
+const WX=c=>c===1?['Selkeää',sun(16,16,8)]:c===2?['Puolipilvistä',sun(21,11,6.5)+cloud]:c===3?['Pilvistä',cloud]:c<40?['Sadetta',cloud+drop([11,17,23])]:c<60?['Lumisadetta',cloud+flake([10,16.5,23])]:c<70?['Ukkosta',cloud+'<path d="M17 20l-4 6h4l-2 6 6-8h-4l2-4z" fill="#ffcd00"/>']:c<90?['Räntää',cloud+drop([12,23])+flake([17])]:['Sumua','<path d="M5 11h22M8 17h18M5 23h22" stroke="#cfd4d5" stroke-width="2.6" stroke-linecap="round"/>'];
+async function weather(live){
+ const h=Math.floor(Date.now()/36e5)*36e5,P=places();
+ const R=await Promise.allSettled(P.map(async p=>{const q='&place='+encodeURIComponent(p);
+  const [a,b]=await Promise.all([rows('fmi::observations::weather::simple&maxlocations=1&parameters=t2m,ws_10min,wg_10min,vis&starttime='+iso(Date.now()-40*MIN)+q).catch(()=>[]),rows('fmi::forecast::edited::weather::scandinavia::point::simple&timestep=60&parameters=Temperature,WeatherSymbol3,WindSpeedMS&starttime='+iso(h+36e5)+'&endtime='+iso(h+9*36e5)+q)]);return {a,b}}));
+ if(!live())return;if(R.every(r=>r.status==='rejected'))throw R[0].reason;
+ const at=[2,5,8].map(x=>iso(h+x*36e5));
+ $('wxh').innerHTML='<tr><th>Paikka</th><th>Nyt</th><th title="Keskituuli, suluissa puuska">Tuuli m/s</th>'+at.map(t=>`<th>klo ${fH.format(new Date(t)).replace(/\D/g,'')}</th>`).join('')+'</tr>';
+ $('wx').innerHTML=P.map((p,i)=>{const r=R[i].value;if(!r)return `<tr><td>${esc(p)}</td><td colspan="5"><small>Tietoja ei saatu, tarkista paikannimi</small></td></tr>`;
+  const t=last(r.a,'t2m')??r.b[0]?.[1].Temperature,o=last(r.a,'ws_10min'),w=o??r.b[0]?.[1].WindSpeedMS,g=last(r.a,'wg_10min'),v=last(r.a,'vis');
+  return `<tr><td>${esc(p)}${v<1000?' <small>näkyvyys '+Math.round(v/100)*100+' m</small>':''}</td><td class="now">${t==null?'–':deg(t)}</td><td class="wind ${(g??w)>=14?'hi':''}">${w==null?'–':Math.round(w)}${g!=null?` (${Math.round(g)})`:o==null&&w!=null?' <small>enn.</small>':''}</td>${at.map(k=>{const f=r.b.find(x=>x[0]===k)?.[1];if(!f||!Number.isFinite(f.Temperature))return '<td>–</td>';const [n,ic]=WX(Math.round(f.WeatherSymbol3));return `<td><svg viewBox="0 0 32 34" role="img" aria-label="${n}"><title>${n}</title>${ic}</svg>${deg(f.Temperature)}</td>`}).join('')}</tr>`}).join('')}
+
+/* ---- HUSin ruuhkamittarit (ruuhkamittari.hus.fi), asteikko 0–100 kolmessa osassa kuten HUSin omassa mittarissa ---- */
+const HUS=[['meilahti','Meilahti'],['malmi','Malmi'],['jorvi','Jorvi'],['peijas','Peijas'],['uls','Lastensairaala'],['lastenjorvi','Jorvi, lapset'],['naistenklinikka','Naistenklinikka'],['hyvinkaa','Hyvinkää'],['lohja','Lohja'],['porvoo','Porvoo']];
+const LVL=['Ei ruuhkaa','Kohtalaista ruuhkaa','Ruuhkautunut'],husOn=()=>['us','fi'].includes(S.region);
+/* Vastauksessa ei ole sairaalan nimeä, joten kysytään yksi kerrallaan */
+const husAsk=()=>new Promise((ok,no)=>{const w=new WebSocket('wss://ruuhkamittari.hus.fi'),out={};let i=0;
+ const end=e=>{clearTimeout(t);w.onclose=w.onerror=w.onmessage=null;try{w.close()}catch{}e?no(e):ok(out)},t=setTimeout(()=>end(Error('aikakatkaisu')),20000);
+ const ask=()=>i<HUS.length?w.send(JSON.stringify({type:'get-site-state',data:HUS[i][0]})):end();
+ w.onopen=ask;w.onerror=w.onclose=()=>end(Error('HUS'));
+ w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type!=='site-state')return;out[HUS[i++][0]]=m.data;ask()}});
+const arc=(a,b,c)=>{const p=d=>{const t=Math.PI*(1-d/100);return (30+24*Math.cos(t)).toFixed(1)+' '+(30-24*Math.sin(t)).toFixed(1)};return `<path d="M${p(a)}A24 24 0 0 1 ${p(b)}" fill="none" stroke="${c}" stroke-width="10"/>`};
+const DIAL=arc(0,32.3,'#3f9a5c')+arc(34.3,65.7,'#f7a823')+arc(67.7,100,'#f0383b');
+async function hus(live){
+ if(!husOn())return;const R=await husAsk();if(!live())return;let full=0,newest=0;
+ $('hus').innerHTML=HUS.map(([k,n])=>{const d=R[k],has=d&&d.updatedAt&&Number.isFinite(d.congestionLevel);if(!has)return `<li class="old"><svg viewBox="0 0 60 33">${DIAL}</svg><span>${n}</span><small>ei tietoa</small></li>`;
+  const v=Math.max(0,Math.min(100,d.congestionLevel)),l=v<100/3?0:v<200/3?1:2,old=Date.now()-d.updatedAt>60*MIN;newest=Math.max(newest,d.updatedAt);if(l===2&&!old)full++;
+  return `<li class="${old?'old':l===2?'full':''}" title="${LVL[l]}"><svg viewBox="0 0 60 33" role="img" aria-label="${LVL[l]}">${DIAL}<path d="M28 30L30 4L32 30z" fill="#fff" stroke="#17191a" transform="rotate(${(v*1.8-90).toFixed(0)} 30 30)"/></svg><span>${n}</span>${old?`<small>klo ${fT.format(new Date(d.updatedAt))}</small></li>`:`<b>${Number.isFinite(d.numAllPatients)?d.numAllPatients:'–'} <small>(${Number.isFinite(d.numCriticalPatients)?d.numCriticalPatients:'–'})</small></b></li>`}`}).join('');
+ $('husT').textContent='Päivystykset'+(full?`: ${full} ruuhkautunut${full>1?'ta':''}`:'');
+ $('husN').textContent='Potilaita, suluissa erittäin kiireelliset.'+(newest?' HUSin tieto klo '+fT.format(new Date(newest))+'.':'')}
+const husShow=()=>document.querySelector('.c3').classList.toggle('nohus',!husOn());husShow();
+
+/* ---- uutiset ---- */
+/* Ylen palvelin ei salli hakua suoraan selaimesta, joten syöte luetaan rss2json.com-palvelun kautta enintään 15 minuutin välein. Kellonajat tulevat UTC-aikana. */
+let yle=[],yleAt=0;
+const plain=t=>new DOMParser().parseFromString(String(t||''),'text/html').body.textContent.trim();
+async function yleNews(){
+ if(Date.now()-yleAt<15*MIN)return yle;
+ try{const d=await get('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://yle.fi/rss/uutiset/paauutiset'));if(d.status!=='ok'||!d.items?.length)throw Error('yle');
+  yle=d.items.map(i=>({s:'Yle',t:plain(i.title),l:i.link||'',c:plain(i.categories?.[0]),d:new Date(String(i.pubDate).replace(' ','T')+'Z')}));yleAt=Date.now()}
+ catch(e){if(!yle.length||Date.now()-yleAt>180*MIN)throw e}
+ return yle}
+async function news(live){
+ const K=S.news.filter(k=>FEED[k]);if(!K.length){$('news').innerHTML='<li class="empty">Valitse uutislähteet asetuksista.</li>';return}
+ const R=await Promise.allSettled(K.map(async k=>k==='yle'?yleNews():[...(await xml(FEED[k][2])).querySelectorAll('item')].slice(0,12).map(i=>{const g=n=>i.querySelector(n)?.textContent.trim()||'';return {s:FEED[k][0],t:g('title'),l:g('link'),c:[...i.querySelectorAll('category')].map(x=>x.textContent.trim()).find(x=>x!=='Tilaajille')||'',d:new Date(g('pubDate'))}})));
+ if(!live())return;const ok=R.filter(r=>r.value?.length).map(r=>r.value);if(!ok.length)throw Error('uutiset');
+ const out0=[...new Set(K.filter((k,i)=>!R[i].value?.length).map(k=>FEED[k][0]))];$('newsT').textContent='Pääuutiset'+(out0.length?` (${out0.join(', ')} ei vastaa)`:'');
+ const out=[],u=new Set;for(let i=0;i<12;i++)for(const r of ok){const x=r[i];if(x?.t&&!u.has(x.l)){u.add(x.l);out.push(x)}}
+ $('news').innerHTML=out.slice(0,14).map(x=>`<li><a ${/^https:\/\//.test(x.l)?`href="${esc(x.l)}"`:''} target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><p>${esc([x.s,x.c,isNaN(x.d)?'':when(x.d)].filter(Boolean).join(' · '))}</p></li>`).join('')}
+
+/* ---- kelikamerat: ensin poikkeuksia lähimmät, sitten kiinnitetyt, loput vaihtuvat 20 sekunnin välein ---- */
+let cams=[],camAt=0,turn=0,view=0,camKey='';
+const NEAR=20,DAY=864e5; /* km, ms */
+const km=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos((a[1]+b[1])/2*Math.PI/180),a[1]-b[1])*111.2;
+/* Kameroita ohjaavat voimassa olevat onnettomuudet ja alle vuorokauden ikäiset tiedotteet; ann on jo järjestyksessä onnettomuudet ensin */
+const targets=()=>ann.filter(a=>a.p&&!a.over&&(a.acc||Date.now()-new Date(a.time)<DAY));
+const nearest=a=>cams.map(c=>({c,a,d:km(a.p,c.p)})).filter(x=>x.d<=NEAR).sort((x,y)=>x.d-y.d).slice(0,4);
+const follow=()=>{const k=S.region+targets().map(a=>a.id+a.acc).join();if(k!==camKey){camKey=k;if(job.cam)run('cam')}};
+const ROAD={vt:'Vt',kt:'Kt',st:'St',mt:'Mt',yt:'Yt'};
+async function cam(live){
+ if(!cams.length||Date.now()-camAt>864e5){const d=await get(TIE+'weathercam/v1/stations');
+  cams=d.features.filter(f=>f.properties.name&&f.geometry&&!/puomi|testi|tunneli|suuaukko/i.test(f.properties.name)).map(f=>({id:f.id,main:/^\s*[vk]t/i.test(f.properties.name),n:f.properties.name.trim().replace(/^(vt|kt|st|mt|yt)(\d+)_/i,(m,a,b)=>ROAD[a.toLowerCase()]+' '+b+' ').replace(/_/g,' '),p:f.geometry.coordinates,pre:(f.properties.presets||[]).filter(x=>x.inCollection).map(x=>x.id)})).filter(c=>c.pre.length);
+  for(let i=cams.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cams[i],cams[j]]=[cams[j],cams[i]]}
+  camAt=Date.now();$('camL').innerHTML=[...cams].sort((a,b)=>a.n.localeCompare(b.n,'fi',{numeric:true})).map(c=>`<option value="${esc(c.n)}">`).join('')}
+ view++;
+ const shot=async(c,x)=>{const d=await get(TIE+'weathercam/v1/stations/'+c.id+'/data');const m=Object.fromEntries((d.presets||[]).map(p=>[p.id,p.measuredTime]));
+  const ok=c.pre.filter(x=>m[x]&&Date.now()-new Date(m[x])<60*MIN);if(!ok.length)throw Error('vanha kuva');const id=ok[view%ok.length];
+  const im=new Image;im.alt='Kelikamera '+c.n;im.src='https://weathercam.digitraffic.fi/'+id+'.jpg?t='+Date.parse(m[id]);await im.decode();return {c,im,t:m[id],x}};
+ const got=[],used=new Set;
+ /* lähin toimiva kamera; jos sen kuva on vanha, otetaan seuraavaksi lähin */
+ const closest=async(a,skip)=>{for(const x of nearest(a).filter(x=>!skip||!used.has(x.c.id))){if(used.has(x.c.id))return;used.add(x.c.id);try{got.push(await shot(x.c,x));return}catch{}}};
+ const T=targets();
+ for(const a of T){if(got.length>=4)break;await closest(a)}
+ if(T[0]?.acc&&got.length<3)await closest(T[0],true);
+ const near=got.length;
+ const add=async L=>{const l=L.filter(c=>!used.has(c.id));l.forEach(c=>used.add(c.id));for(const q of await Promise.allSettled(l.map(c=>shot(c))))if(q.value&&got.length<4)got.push(q.value)};
+ if(got.length<4)await add(S.pins.map(id=>cams.find(c=>c.id===id)).filter(Boolean).slice(0,4-got.length));
+ if(got.length<4){const pool=cams.filter(c=>c.main&&inA(c.p[0],c.p[1])&&!used.has(c.id)),L=[];for(let i=Math.min(pool.length,(4-got.length)*2);i>0;i--)L.push(pool[turn++%pool.length]);await add(L)}
+ if(!live())return;if(!got.length)throw Error('kamerat');
+ $('camT').textContent=near?'Kelikamerat: poikkeuksia lähimmät ensin':'Kelikamerat';
+ $('cams').replaceChildren(...got.map(g=>{const f=document.createElement('figure'),on=S.pins.includes(g.c.id),x=g.x;f.append(g.im);f.insertAdjacentHTML('beforeend',`<figcaption class="${x?'near'+(x.a.acc?' hot':''):''}">${x?`<span class="inc"><b>${esc((x.a.acc?'Onnettomuus: ':'')+x.a.t)}</b><i>${x.d.toFixed(1).replace('.',',')} km</i></span>`:''}<span>${esc(g.c.n)}</span><span>${fT.format(new Date(g.t))}</span></figcaption><button type="button" data-id="${esc(g.c.id)}" aria-pressed="${on}">${on?'Irrota':'Kiinnitä'}</button>`);return f}))}
+$('cams').onclick=e=>{const id=e.target.dataset?.id;if(!id)return;const on=!S.pins.includes(id);S.pins=on?[...S.pins,id].slice(-4):S.pins.filter(x=>x!==id);save();for(const b of $('cams').querySelectorAll('button')){const p=S.pins.includes(b.dataset.id);b.setAttribute('aria-pressed',p);b.textContent=p?'Irrota':'Kiinnitä'}};
+
+/* ---- pitkät listat vierivät itsestään ---- */
+const roll=()=>{for(const id of ['ann','news','worst']){const l=$(id);if(l.matches(':hover')||l.scrollHeight<=l.clientHeight+4)continue;
+ if(l.scrollTop+l.clientHeight>=l.scrollHeight-4){l.scrollTop=0;continue}
+ const nx=[...l.children].find(c=>c.offsetTop+c.offsetHeight>l.scrollTop+l.clientHeight+4);if(nx)l.scrollTop=nx.offsetTop>l.scrollTop+4?nx.offsetTop:l.scrollTop+l.clientHeight}};
+
+/* ---- kello, asetukset, käynnistys ---- */
+const tick=()=>{const d=new Date,t=fL.format(d);$('clock').innerHTML=fT.format(d)+'<small>.'+fS.format(d).padStart(2,'0')+'</small>';$('date').textContent=t[0].toUpperCase()+t.slice(1)};
+$('region').innerHTML=Object.entries(REG).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('region').value=S.region;$('note').textContent=S.note;
+$('region').onchange=e=>{S.region=e.target.value;save();step=0;turn=0;drawRoad();if(seen)drawAnn();husShow();run('wx');run('cam');run('hus')};
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
+document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Poistu koko näytöstä':'Koko näyttö'};
+let draft=[];
+const drawPins=()=>{$('pins').innerHTML=draft.length?'Kiinnitetty: '+draft.map(id=>`<button type="button" data-id="${esc(id)}">${esc(cams.find(c=>c.id===id)?.n||id)} – irrota</button>`).join(' '):'Ei kiinnitettyjä kameroita. Vapaat paikat vaihtuvat 20 sekunnin välein.'};
+$('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fCam').value='';
+ $('fNews').innerHTML=Object.entries(FEED).map(([k,v])=>`<label class="ch"><input type="checkbox" value="${k}" ${S.news.includes(k)?'checked':''}>${v[1]}</label>`).join('');drawPins();$('dlg').showModal()};
+const addCam=()=>{const c=cams.find(c=>c.n===$('fCam').value);if(c){if(!draft.includes(c.id))draft=[...draft,c.id].slice(-4);$('fCam').value='';drawPins()}};
+$('fCam').oninput=addCam;
+$('pins').onclick=e=>{if(e.target.dataset.id){draft=draft.filter(x=>x!==e.target.dataset.id);drawPins()}};
+$('cancel').onclick=()=>$('dlg').close();
+$('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd};save();$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('cam')};
+
+job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:2e4,el:'uCam'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};
+tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000);
+Object.keys(job).forEach(run);
+addEventListener('online',()=>Object.keys(job).forEach(run));
+/* Verkko-osoitteesta avattuna: kun sivusta on julkaistu uusi versio, näyttö lataa sen itse. Uusi versio pitää nähdä kahdesti peräkkäin, jotta julkaisun aikainen välitila ei aiheuta turhia latauksia. */
+let pageNow=null,pageNew=null;
+const freshCheck=async()=>{try{const t=await get(location.pathname,'text');if(!/<title>Ajojärjestelyn näyttö<\/title>/.test(t))return;
+ if(pageNow===null||t===pageNow){pageNow=t;pageNew=null;return}
+ if(t===pageNew){if(!$('dlg').open)location.reload();return}
+ pageNew=t}catch{}};
+if(/^https?:$/.test(location.protocol)){freshCheck();setInterval(freshCheck,5*MIN)}
+/* estetään näytön sammuminen, jos selain sallii */
+const wake=()=>{if(document.visibilityState==='visible')navigator.wakeLock?.request('screen').catch(()=>{})};
+wake();document.addEventListener('visibilitychange',wake);
+/* selaimen ääni sallitaan ensimmäisestä napsautuksesta */
+addEventListener('pointerdown',()=>{if(S.snd){try{ac??=new AudioContext();ac.resume()}catch{}}});
+}
+</script>
+</body>
+</html>
