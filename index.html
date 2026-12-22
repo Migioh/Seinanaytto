@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
+<meta name="version" content="10.1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -200,7 +201,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <datalist id="camL"></datalist>
     <p class="sm" id="pins"></p>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm">Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
+    <p class="sm"><b>Versio 10.1</b> (18.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -426,7 +427,7 @@ async function news(live){
  const out=[];for(let i=0;i<20&&out.length<S.nMax;i++)for(const r of ok){const x=r[i];if(!x||out.length>=S.nMax)continue;x.w=stems(x.t);if(!out.some(y=>y.l===x.l||same(y.w,x.w)))out.push(x)}
  $('news').innerHTML=out.map(x=>`<li><a ${/^https:\/\//.test(x.l)?`href="${esc(x.l)}"`:''} target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><p>${esc([x.s,x.c,isNaN(x.d)?'':when(x.d)].filter(Boolean).join(' · '))}</p></li>`).join('')}
 
-/* ---- kelikamerat: ensin poikkeuksia lähimmät, sitten kiinnitetyt, loput vaihtuvat 20 sekunnin välein ---- */
+/* ---- kelikamerat: ensin poikkeuksia lähimmät, sitten kiinnitetyt, loput vaihtuvat minuutin välein ---- */
 let cams=[],camAt=0,turn=0,view=0,camKey='';
 const NEAR=20,DAY=864e5; /* km, ms */
 const km=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos((a[1]+b[1])/2*Math.PI/180),a[1]-b[1])*111.2;
@@ -472,7 +473,7 @@ $('region').onchange=e=>{S.region=e.target.value;save();step=0;turn=0;drawRoad()
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Poistu koko näytöstä':'Koko näyttö'};
 let draft=[];
-const drawPins=()=>{$('pins').innerHTML=draft.length?'Kiinnitetty: '+draft.map(id=>`<button type="button" data-id="${esc(id)}">${esc(cams.find(c=>c.id===id)?.n||id)} – irrota</button>`).join(' '):'Ei kiinnitettyjä kameroita. Vapaat paikat vaihtuvat 20 sekunnin välein.'};
+const drawPins=()=>{$('pins').innerHTML=draft.length?'Kiinnitetty: '+draft.map(id=>`<button type="button" data-id="${esc(id)}">${esc(cams.find(c=>c.id===id)?.n||id)} – irrota</button>`).join(' '):'Ei kiinnitettyjä kameroita. Vapaat paikat vaihtuvat minuutin välein.'};
 $('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fMax').value=S.nMax;$('fSec').value=S.nSec;$('fCam').value='';
  $('fNews').innerHTML=Object.entries(FEED).map(([k,v])=>`<label class="ch"><input type="checkbox" value="${k}" ${S.news.includes(k)?'checked':''}>${v[1]}</label>`).join('');drawPins();$('dlg').showModal()};
 const addCam=()=>{const c=cams.find(c=>c.n===$('fCam').value);if(c){if(!draft.includes(c.id))draft=[...draft,c.id].slice(-4);$('fCam').value='';drawPins()}};
@@ -481,7 +482,7 @@ $('pins').onclick=e=>{if(e.target.dataset.id){draft=draft.filter(x=>x!==e.target
 $('cancel').onclick=()=>$('dlg').close();
 $('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd,nMax:+$('fMax').value||6,nSec:+$('fSec').value||60};save();newsPace();$('news').scrollTop=0;$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('cam')};
 
-job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:2e4,el:'uCam'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};
+job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:MIN,el:'uCam'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};
 tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000,['ann','worst']);let nT;const newsPace=()=>{clearInterval(nT);nT=setInterval(roll,S.nSec*1000,['news'])};newsPace();
 Object.keys(job).forEach(run);
 addEventListener('online',()=>Object.keys(job).forEach(run));
@@ -491,7 +492,13 @@ const freshCheck=async()=>{try{const t=await get(location.pathname,'text');if(!/
  if(pageNow===null||t===pageNow){pageNow=t;pageNew=null;return}
  if(t===pageNew){if(!$('dlg').open)location.reload();return}
  pageNew=t}catch{}};
-if(/^https?:$/.test(location.protocol)){freshCheck();setInterval(freshCheck,5*MIN)}
+if(/^https?:$/.test(location.protocol)){freshCheck();setInterval(freshCheck,60*MIN)}
+/* Yöllinen uudelleenlataus klo 4 Suomen aikaa: tyhjentää selaimen muistin ja ottaa samalla käyttöön uusimman version.
+   Verkkosivulla ladataan vain, jos sivu on juuri nyt saatavilla, ettei näytölle jää selaimen virhesivua. */
+const loadAt=Date.now(),fHr=fmt({hour:'numeric',hourCycle:'h23'});
+setInterval(async()=>{if(+fHr.format(new Date())!==4||Date.now()-loadAt<2*36e5||$('dlg').open)return;
+ if(/^https?:$/.test(location.protocol)){try{const t=await get(location.pathname,'text');if(!/<title>Ajojärjestelyn näyttö<\/title>/.test(t))return}catch{return}}
+ location.reload()},MIN);
 /* estetään näytön sammuminen, jos selain sallii */
 const wake=()=>{if(document.visibilityState==='visible')navigator.wakeLock?.request('screen').catch(()=>{})};
 wake();document.addEventListener('visibilitychange',wake);
