@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
-<meta name="version" content="10.1">
+<meta name="version" content="10.4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -23,6 +23,7 @@ button,select{cursor:pointer}
 header{background:var(--blue);display:flex;align-items:center;gap:1.2rem;padding:.6rem 1.2rem}
 h1{font-size:1.9rem;font-weight:800;line-height:1.1;white-space:nowrap}
 header select,header button{background:#ffffff1f;border:1px solid #ffffff66;border-radius:.35rem;padding:.35rem .8rem;min-height:2.4rem}
+#test{background:repeating-linear-gradient(45deg,#ffcd00 0 .8rem,#171717 .8rem 1.6rem);color:#fff;font-weight:800;font-size:1.2rem;padding:.35rem .9rem;border-radius:.3rem;text-shadow:0 0 4px #000,0 0 4px #000}
 header select option{color:#111;background:#fff}
 .sp{flex:1}
 #clock{font-size:3rem;font-weight:800;line-height:1;min-width:8.4ch;text-align:right}
@@ -58,11 +59,15 @@ section+section{border-top:1px solid var(--line)}
 .key{display:flex;gap:1.1rem;font-size:.95rem;color:var(--dim);flex-wrap:wrap}
 .key b{display:inline-block;width:1.5rem;height:.35rem;border-radius:.2rem;margin-right:.4rem;vertical-align:middle}
 #worst{height:7.6rem;flex:none}
+#flowBar{display:flex;height:.55rem;border-radius:.15rem;overflow:hidden;background:#555}#flowBar i{display:block}
+#flowN{font-size:.9rem;color:var(--dim);margin-top:-.25rem}
+#flow{height:6.3rem;flex:none}#flow li{display:flex;gap:.6rem;align-items:center;height:2.1rem}
+#flow span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#flow em{font-style:normal;font-weight:700;white-space:nowrap}
 #worst li{display:flex;gap:.6rem;align-items:center;height:2.5rem}
 #worst span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #worst em{font-style:normal;font-weight:700}
 
-.c2{grid-template-rows:1fr auto}
+.c2{grid-template-rows:1fr auto auto}
 #ann li{display:grid;grid-template-columns:3.9rem minmax(0,1fr) auto;gap:.2rem .8rem;padding:.65rem .7rem;background:var(--panel);margin-bottom:.45rem;border-radius:.35rem}
 #ann li.acc{background:#8f1719}
 #ann li.new{box-shadow:inset 0 0 0 3px var(--yellow)}
@@ -128,7 +133,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
  main>div{border-right:0;border-bottom:1px solid var(--line);display:block}
  main>.c2{order:-1}
  #map{height:70vh;flex:none}
- .list{overflow:visible}#worst{height:auto}
+ .list{overflow:visible}#worst,#flow{height:auto}
  .hd{flex-wrap:wrap;gap:.2rem 1rem}
  td svg{width:1.3rem;height:1.3rem;margin:0}.now{font-size:1.3rem}td small{display:block}
 }
@@ -141,7 +146,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
   <select id="region" aria-label="Alue"></select>
   <button id="open" type="button">Asetukset</button>
   <button id="full" type="button">Koko näyttö</button>
-  <span class="sp"></span>
+  <span id="test" hidden>TESTIVERSIO</span><span class="sp"></span>
   <div id="clock"></div>
 </header>
 <div id="note" role="status"></div>
@@ -150,7 +155,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <section>
       <div class="hd"><h2 id="roadT">Ajokeli</h2><span class="up" id="uRoad">Haetaan…</span></div>
       <svg id="map" role="img" aria-label="Päätieverkon ajokeli ja liikennetiedotteet kartalla"></svg>
-      <div class="key"><span><b style="background:var(--ok)"></b>Normaali</span><span><b style="background:var(--yellow)"></b>Huono</span><span><b style="background:var(--red)"></b>Erittäin huono</span><span><b style="background:#6d7476;height:.15rem"></b>Ei kelitietoa</span><span><b style="background:#1f7fe0;width:.75rem;height:.75rem;border-radius:50%;border:2px solid #fff"></b>Tiedote</span></div>
+      <div class="key"><span><b style="background:var(--ok)"></b>Normaali</span><span><b style="background:var(--yellow)"></b>Huono</span><span><b style="background:var(--red)"></b>Erittäin huono</span><span><b style="background:#6d7476;height:.15rem"></b>Ei kelitietoa</span><span><b style="background:#1f7fe0;width:.75rem;height:.75rem;border-radius:50%;border:2px solid #fff"></b>Tiedote</span><span><b style="background:var(--yellow);width:.7rem;height:.7rem;border-radius:.15rem;border:2px solid #17191a;transform:rotate(45deg)"></b>Hidas liikenne</span></div>
       <div id="times"></div>
     </section>
     <section>
@@ -166,6 +171,11 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <section>
       <div class="hd"><h2 id="camT">Kelikamerat</h2><span class="up" id="uCam">Haetaan…</span></div>
       <div id="cams"></div>
+    </section>
+    <section>
+      <div class="hd"><h2 id="flowT">Liikenteen sujuvuus</h2><span class="up" id="uFlow">Haetaan…</span></div>
+      <div id="flowBar"></div><p id="flowN"></p>
+      <ul class="list" id="flow"></ul>
     </section>
   </div>
   <div class="c3">
@@ -196,12 +206,12 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <fieldset><legend>Uutislähteet</legend><div id="fNews"></div></fieldset>
     <div class="two"><label>Uutisia enintään<select id="fMax"><option value="3">3</option><option value="6">6</option><option value="10">10</option></select></label>
     <label>Uutiset vaihtuvat<select id="fSec"><option value="30">30 sekunnin välein</option><option value="60">Minuutin välein</option><option value="120">2 minuutin välein</option><option value="300">5 minuutin välein</option></select></label></div>
-    <label>Kiinnitä kelikamera <small>Kirjoita tien tai paikan nimi ja valitse listasta. Enintään 4. Poikkeusta lähin kamera menee kiinnitetyn edelle.</small>
+    <label>Kiinnitä kelikamera <small>Kirjoita tien tai paikan nimi ja valitse listasta. Enintään 2. Poikkeusta lähin kamera menee kiinnitetyn edelle.</small>
       <input id="fCam" list="camL" autocomplete="off"></label>
     <datalist id="camL"></datalist>
     <p class="sm" id="pins"></p>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm"><b>Versio 10.1</b> (18.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
+    <p class="sm"><b>Versio 10.4</b> (22.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -233,10 +243,13 @@ const FEED={yle:['Yle','Yle Uutiset, pääuutiset'],hs:['HS','HS, etusivu','http
 /* Uudenmaan karkea maakuntaraja: pitää Salon, Riihimäen ja Kouvolan seudun poissa */
 const UUS=[[22.7,59.6],[22.75,59.95],[23.05,60.14],[23.4,60.2],[23.55,60.3],[23.64,60.38],[23.7,60.55],[23.95,60.68],[24.6,60.68],[24.95,60.69],[25.1,60.8],[25.5,60.8],[25.7,60.7],[26.1,60.76],[26.45,60.62],[26.55,60.3],[26.6,59.6]];
 /* Asetukset tallentuvat vain tähän selaimeen */
+/* Sama tiedosto toimii sekä oikeassa osoitteessa että testikansiossa /testi/. Testissä näkyy tunniste ja asetukset ovat omansa. */
+const TEST=/\/testi\//i.test(location.pathname),KEY='ajo2'+(TEST?'-testi':'');
+/* Versiosta 10.4 alkaen kelikameroita on kaksi, joten tallennetuista kiinnityksistä käytetään kaksi viimeisintä. */
 let S={region:'us',note:'',places:'',news:['hs','is'],pins:['C01580','C01574'],snd:false,nMax:6,nSec:60};
-try{const o=JSON.parse(localStorage.getItem('ajo2')||'null'),v=o?null:JSON.parse(localStorage.getItem('ajo1')||'null');if(o)S={...S,...o};else if(v)S={...S,...v,region:'us',pins:v.pins?.length?v.pins:S.pins}}catch{}
-if(!REG[S.region])S.region='us';
-const save=()=>{try{localStorage.setItem('ajo2',JSON.stringify(S))}catch{}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null'),v=o||TEST?null:JSON.parse(localStorage.getItem('ajo1')||'null');if(o)S={...S,...o};else if(v)S={...S,...v,region:'us',pins:v.pins?.length?v.pins:S.pins}}catch{}
+if(!REG[S.region])S.region='us';if(!Array.isArray(S.pins))S.pins=[];S.pins=S.pins.slice(-2);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const box=()=>REG[S.region][1];
 const inB=(lon,lat,b=box())=>lon>=b[0]&&lon<=b[2]&&lat>=b[1]&&lat<=b[3];
 
@@ -333,10 +346,40 @@ function drawMap(){
    txt+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="${-n/2}" y="${-k}" width="${n}" height="${2*k}" rx="${3*f}" fill="${vt?'#c8102e':kt?'#ffcd00':'#fff'}" stroke="${vt?'#fff':'#111'}"/><text y="${4.2*f}" text-anchor="middle" style="font-weight:800;stroke:none;font-size:${11.5*f}px;fill:${vt?'#fff':'#111'}">${s.n}</text></g>`}
   svg.innerHTML=o+txt+'<g id="evs"></g>';V=P}
  const g=$('rds'),q=[...g.children].map(e=>[e,rk({id:e.dataset.s},step)]).sort((a,b)=>a[1]-b[1]);for(const [e,k] of q)e.setAttribute('stroke',k<0?'#7c8385':['#aab1af','#ffcd00','#f0383b'][k]);g.append(...q.map(x=>x[0]));
- let o='';for(const a of [...ann].reverse())if(a.p){const [X,Y]=V(a.p[0],a.p[1]),x=X.toFixed(1),y=Y.toFixed(1),R=7*f;
+ let o='';for(const x of [...fShow].reverse()){const [X,Y]=V(x.st.p[0],x.st.p[1]),R=5.5*f;o+=`<rect x="${(X-R).toFixed(1)}" y="${(Y-R).toFixed(1)}" width="${2*R}" height="${2*R}" rx="${1.2*f}" transform="rotate(45 ${X.toFixed(1)} ${Y.toFixed(1)})" fill="${FC[x.lv]}" stroke="#17191a" stroke-width="${2*f}"><title>${esc(x.st.t)} ${Math.round(x.pct)} %</title></rect>`}
+ for(const a of [...ann].reverse())if(a.p){const [X,Y]=V(a.p[0],a.p[1]),x=X.toFixed(1),y=Y.toFixed(1),R=7*f;
   o+=a.acc?`<circle class="pulse" cx="${x}" cy="${y}" r="${R*1.5}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${R}" fill="#f0383b" stroke="#fff" stroke-width="${2.5*f}"><title>${esc(a.t)}</title></circle>`:`<circle cx="${x}" cy="${y}" r="${R*.7}" fill="#1f7fe0" stroke="#fff" stroke-width="${2*f}"><title>${esc(a.t)}</title></circle>`}
  $('evs').innerHTML=o}
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('map'));
+
+/* ---- liikenteen sujuvuus: Fintrafficin LAM-mittauspisteet, keskinopeus prosentteina vapaan liikenteen nopeudesta ----
+   Rajat ovat tämän näytön omat: yli 75 % sujuva, 50–75 % hidas, alle 50 % jonoa. Hidas kohta näytetään vasta,
+   kun se on hidas kahdessa peräkkäisessä haussa, ettei yksittäinen mittaus heiluta listaa. */
+let tms=[],tmsAt=0,fAll=[],fPrev=null;const tmsDir={};
+const FL=p=>p<50?2:p<75?1:0,FC=['#aab1af','#ffcd00','#f0383b'];
+async function flowGet(live){
+ if(!tms.length||Date.now()-tmsAt>DAY){const d=await get(TIE+'tms/v1/stations');
+  tms=d.features.map(f=>{const q=f.properties,m=String(q.name||'').match(/^(vt|kt|st|mt)(\d+)_(.+)$/i);if(!m||+m[2]>=1000||q.collectionStatus!=='GATHERING')return null;
+   return {id:f.id,n:+m[2],t:m[3].split('_').filter(w=>!/^(Wavetronix|Topo|LML|Hki|HML|E|P|\d+)$/.test(w)).join(' ').replace(/(\D)\d+$/,'$1'),p:f.geometry.coordinates}}).filter(Boolean);tmsAt=Date.now()}
+ const d=await get(TIE+'tms/v1/stations/data');if(!live())return;
+ const by=new Map(d.stations.map(x=>[x.id,x])),out=[],prev=fPrev;
+ for(const st of tms){const v=by.get(st.id);if(!v)continue;const m=Object.fromEntries(v.sensorValues.map(q=>[q.name,q]));
+  for(const k of [1,2]){const P=m[`KESKINOPEUS_5MIN_LIUKUVA_SUUNTA${k}_VVAPAAS${k}`],V=m[`KESKINOPEUS_5MIN_LIUKUVA_SUUNTA${k}`],C=m[`OHITUKSET_5MIN_LIUKUVA_SUUNTA${k}`];
+   if(!P||!(P.value>0)||Date.now()-Date.parse(P.measuredTime)>15*MIN||C?.value===0)continue;
+   const key=st.id+'_'+k,lv=FL(P.value);out.push({st,k,key,pct:P.value,spd:V?.value,lv,ok:lv>0&&(!prev||(prev.get(key)??0)>0)})}}
+ fPrev=new Map(out.map(x=>[x.key,x.lv]));fAll=out;
+ const need=[...new Set(out.filter(x=>x.ok&&!(x.st.id in tmsDir)).map(x=>x.st.id))].slice(0,12);
+ await Promise.allSettled(need.map(async id=>{const p=(await get(TIE+'tms/v1/stations/'+id)).properties;tmsDir[id]=[p.direction1Municipality,p.direction2Municipality]}));
+ if(live())drawFlow()}
+let fShow=[];
+function drawFlow(){
+ const L=fAll.filter(x=>inA(x.st.p[0],x.st.p[1]));if(!L.length&&!fAll.length)return;
+ const c=[0,1,2].map(k=>L.filter(x=>x.lv===k).length),n=L.length||1;fShow=L.filter(x=>x.ok).sort((a,b)=>a.pct-b.pct);
+ $('flowBar').innerHTML=c.map((v,k)=>`<i style="width:${v/n*100}%;background:${FC[k]}"></i>`).join('');
+ $('flowN').textContent=`${c[0]} / ${L.length} mittaussuuntaa sujuvia`;
+ $('flowT').textContent=fShow.length?`Sujuvuus: hidasta ${fShow.length} kohdassa`:'Sujuvuus: liikenne sujuvaa';
+ $('flow').innerHTML=fShow.slice(0,8).map(x=>{const to=tmsDir[x.st.id]?.[x.k-1];return `<li>${sign(x.st.n)}<span>${esc(x.st.t)}${to?' → '+esc(to):''}</span><em style="color:${FC[x.lv]}">${x.spd>0?Math.round(x.spd)+' km/h · ':''}${Math.round(x.pct)} %</em></li>`}).join('')||'<li class="empty">Liikenne sujuvaa kaikilla alueen mittauspisteillä.</li>';
+ drawMap()}
 
 /* ---- liikennetiedotteet ---- */
 let all=[],seen=null;
@@ -449,16 +492,16 @@ async function cam(live){
  /* lähin toimiva kamera; jos sen kuva on vanha, otetaan seuraavaksi lähin */
  const closest=async(a,skip)=>{for(const x of nearest(a).filter(x=>!skip||!used.has(x.c.id))){if(used.has(x.c.id))return;used.add(x.c.id);try{got.push(await shot(x.c,x));return}catch{}}};
  const T=targets();
- for(const a of T){if(got.length>=4)break;await closest(a)}
- if(T[0]?.acc&&got.length<3)await closest(T[0],true);
+ for(const a of T){if(got.length>=2)break;await closest(a)}
+ if(T[0]?.acc&&got.length<2)await closest(T[0],true);
  const near=got.length;
- const add=async L=>{const l=L.filter(c=>!used.has(c.id));l.forEach(c=>used.add(c.id));for(const q of await Promise.allSettled(l.map(c=>shot(c))))if(q.value&&got.length<4)got.push(q.value)};
- if(got.length<4)await add(S.pins.map(id=>cams.find(c=>c.id===id)).filter(Boolean).slice(0,4-got.length));
- if(got.length<4){const pool=cams.filter(c=>c.main&&inA(c.p[0],c.p[1])&&!used.has(c.id)),L=[];for(let i=Math.min(pool.length,(4-got.length)*2);i>0;i--)L.push(pool[turn++%pool.length]);await add(L)}
+ const add=async L=>{const l=L.filter(c=>!used.has(c.id));l.forEach(c=>used.add(c.id));for(const q of await Promise.allSettled(l.map(c=>shot(c))))if(q.value&&got.length<2)got.push(q.value)};
+ if(got.length<2)await add(S.pins.map(id=>cams.find(c=>c.id===id)).filter(Boolean).slice(0,2-got.length));
+ if(got.length<2){const pool=cams.filter(c=>c.main&&inA(c.p[0],c.p[1])&&!used.has(c.id)),L=[];for(let i=Math.min(pool.length,(2-got.length)*2);i>0;i--)L.push(pool[turn++%pool.length]);await add(L)}
  if(!live())return;if(!got.length)throw Error('kamerat');
  $('camT').textContent=near?'Kelikamerat: poikkeuksia lähimmät ensin':'Kelikamerat';
  $('cams').replaceChildren(...got.map(g=>{const f=document.createElement('figure'),on=S.pins.includes(g.c.id),x=g.x;f.append(g.im);f.insertAdjacentHTML('beforeend',`<figcaption class="${x?'near'+(x.a.acc?' hot':''):''}">${x?`<span class="inc"><b>${esc((x.a.acc?'Onnettomuus: ':'')+x.a.t)}</b><i>${x.d.toFixed(1).replace('.',',')} km</i></span>`:''}<span>${esc(g.c.n)}</span><span>${fT.format(new Date(g.t))}</span></figcaption><button type="button" data-id="${esc(g.c.id)}" aria-pressed="${on}">${on?'Irrota':'Kiinnitä'}</button>`);return f}))}
-$('cams').onclick=e=>{const id=e.target.dataset?.id;if(!id)return;const on=!S.pins.includes(id);S.pins=on?[...S.pins,id].slice(-4):S.pins.filter(x=>x!==id);save();for(const b of $('cams').querySelectorAll('button')){const p=S.pins.includes(b.dataset.id);b.setAttribute('aria-pressed',p);b.textContent=p?'Irrota':'Kiinnitä'}};
+$('cams').onclick=e=>{const id=e.target.dataset?.id;if(!id)return;const on=!S.pins.includes(id);S.pins=on?[...S.pins,id].slice(-2):S.pins.filter(x=>x!==id);save();for(const b of $('cams').querySelectorAll('button')){const p=S.pins.includes(b.dataset.id);b.setAttribute('aria-pressed',p);b.textContent=p?'Irrota':'Kiinnitä'}};
 
 /* ---- pitkät listat vierivät itsestään ---- */
 const roll=ids=>{for(const id of ids){const l=$(id);if(l.matches(':hover')||l.scrollHeight<=l.clientHeight+4)continue;
@@ -466,24 +509,25 @@ const roll=ids=>{for(const id of ids){const l=$(id);if(l.matches(':hover')||l.sc
  const nx=[...l.children].find(c=>c.offsetTop+c.offsetHeight>l.scrollTop+l.clientHeight+4);if(nx)l.scrollTop=nx.offsetTop>l.scrollTop+4?nx.offsetTop:l.scrollTop+l.clientHeight}};
 
 /* ---- kello, asetukset, käynnistys ---- */
+if(TEST){$('test').hidden=false;document.title='TESTI – '+document.title}
 const tick=()=>{const d=new Date,t=fL.format(d);$('clock').innerHTML=fT.format(d)+'<small>.'+fS.format(d).padStart(2,'0')+'</small>';$('date').textContent=t[0].toUpperCase()+t.slice(1)};
 $('region').innerHTML=Object.entries(REG).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('region').value=S.region;$('note').textContent=S.note;
-$('region').onchange=e=>{S.region=e.target.value;save();step=0;turn=0;drawRoad();if(seen)drawAnn();husShow();run('wx');run('cam');run('hus')};
+$('region').onchange=e=>{S.region=e.target.value;save();step=0;turn=0;drawRoad();if(seen)drawAnn();drawFlow();husShow();run('wx');run('cam');run('hus')};
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Poistu koko näytöstä':'Koko näyttö'};
 let draft=[];
 const drawPins=()=>{$('pins').innerHTML=draft.length?'Kiinnitetty: '+draft.map(id=>`<button type="button" data-id="${esc(id)}">${esc(cams.find(c=>c.id===id)?.n||id)} – irrota</button>`).join(' '):'Ei kiinnitettyjä kameroita. Vapaat paikat vaihtuvat minuutin välein.'};
 $('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fMax').value=S.nMax;$('fSec').value=S.nSec;$('fCam').value='';
  $('fNews').innerHTML=Object.entries(FEED).map(([k,v])=>`<label class="ch"><input type="checkbox" value="${k}" ${S.news.includes(k)?'checked':''}>${v[1]}</label>`).join('');drawPins();$('dlg').showModal()};
-const addCam=()=>{const c=cams.find(c=>c.n===$('fCam').value);if(c){if(!draft.includes(c.id))draft=[...draft,c.id].slice(-4);$('fCam').value='';drawPins()}};
+const addCam=()=>{const c=cams.find(c=>c.n===$('fCam').value);if(c){if(!draft.includes(c.id))draft=[...draft,c.id].slice(-2);$('fCam').value='';drawPins()}};
 $('fCam').oninput=addCam;
 $('pins').onclick=e=>{if(e.target.dataset.id){draft=draft.filter(x=>x!==e.target.dataset.id);drawPins()}};
 $('cancel').onclick=()=>$('dlg').close();
 $('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd,nMax:+$('fMax').value||6,nSec:+$('fSec').value||60};save();newsPace();$('news').scrollTop=0;$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('cam')};
 
-job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:MIN,el:'uCam'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};
-tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000,['ann','worst']);let nT;const newsPace=()=>{clearInterval(nT);nT=setInterval(roll,S.nSec*1000,['news'])};newsPace();
+job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:MIN,el:'uCam'};job.flow={f:flowGet,ms:2*MIN,el:'uFlow'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};
+tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000,['ann','worst','flow']);let nT;const newsPace=()=>{clearInterval(nT);nT=setInterval(roll,S.nSec*1000,['news'])};newsPace();
 Object.keys(job).forEach(run);
 addEventListener('online',()=>Object.keys(job).forEach(run));
 /* Verkko-osoitteesta avattuna: kun sivusta on julkaistu uusi versio, näyttö lataa sen itse. Uusi versio pitää nähdä kahdesti peräkkäin, jotta julkaisun aikainen välitila ei aiheuta turhia latauksia. */
