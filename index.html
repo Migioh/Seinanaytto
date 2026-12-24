@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
-<meta name="version" content="10.4">
+<meta name="version" content="10.5">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -211,7 +211,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <datalist id="camL"></datalist>
     <p class="sm" id="pins"></p>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm"><b>Versio 10.4</b> (22.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
+    <p class="sm"><b>Versio 10.5</b> (23.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -346,7 +346,7 @@ function drawMap(){
    txt+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="${-n/2}" y="${-k}" width="${n}" height="${2*k}" rx="${3*f}" fill="${vt?'#c8102e':kt?'#ffcd00':'#fff'}" stroke="${vt?'#fff':'#111'}"/><text y="${4.2*f}" text-anchor="middle" style="font-weight:800;stroke:none;font-size:${11.5*f}px;fill:${vt?'#fff':'#111'}">${s.n}</text></g>`}
   svg.innerHTML=o+txt+'<g id="evs"></g>';V=P}
  const g=$('rds'),q=[...g.children].map(e=>[e,rk({id:e.dataset.s},step)]).sort((a,b)=>a[1]-b[1]);for(const [e,k] of q)e.setAttribute('stroke',k<0?'#7c8385':['#aab1af','#ffcd00','#f0383b'][k]);g.append(...q.map(x=>x[0]));
- let o='';for(const x of [...fShow].reverse()){const [X,Y]=V(x.st.p[0],x.st.p[1]),R=5.5*f;o+=`<rect x="${(X-R).toFixed(1)}" y="${(Y-R).toFixed(1)}" width="${2*R}" height="${2*R}" rx="${1.2*f}" transform="rotate(45 ${X.toFixed(1)} ${Y.toFixed(1)})" fill="${FC[x.lv]}" stroke="#17191a" stroke-width="${2*f}"><title>${esc(x.st.t)} ${Math.round(x.pct)} %</title></rect>`}
+ let o='';for(const x of [...fShow].reverse()){const [X,Y]=V(x.st.p[0],x.st.p[1]),R=5.5*f;o+=`<rect x="${(X-R).toFixed(1)}" y="${(Y-R).toFixed(1)}" width="${2*R}" height="${2*R}" rx="${1.2*f}" transform="rotate(45 ${X.toFixed(1)} ${Y.toFixed(1)})" fill="${FC[x.lv]}" stroke="#17191a" stroke-width="${2*f}"><title>${esc(x.st.t)}${x.spd>0?' '+Math.round(x.spd)+' km/h':''}</title></rect>`}
  for(const a of [...ann].reverse())if(a.p){const [X,Y]=V(a.p[0],a.p[1]),x=X.toFixed(1),y=Y.toFixed(1),R=7*f;
   o+=a.acc?`<circle class="pulse" cx="${x}" cy="${y}" r="${R*1.5}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${R}" fill="#f0383b" stroke="#fff" stroke-width="${2.5*f}"><title>${esc(a.t)}</title></circle>`:`<circle cx="${x}" cy="${y}" r="${R*.7}" fill="#1f7fe0" stroke="#fff" stroke-width="${2*f}"><title>${esc(a.t)}</title></circle>`}
  $('evs').innerHTML=o}
@@ -378,7 +378,7 @@ function drawFlow(){
  $('flowBar').innerHTML=c.map((v,k)=>`<i style="width:${v/n*100}%;background:${FC[k]}"></i>`).join('');
  $('flowN').textContent=`${c[0]} / ${L.length} mittaussuuntaa sujuvia`;
  $('flowT').textContent=fShow.length?`Sujuvuus: hidasta ${fShow.length} kohdassa`:'Sujuvuus: liikenne sujuvaa';
- $('flow').innerHTML=fShow.slice(0,8).map(x=>{const to=tmsDir[x.st.id]?.[x.k-1];return `<li>${sign(x.st.n)}<span>${esc(x.st.t)}${to?' → '+esc(to):''}</span><em style="color:${FC[x.lv]}">${x.spd>0?Math.round(x.spd)+' km/h · ':''}${Math.round(x.pct)} %</em></li>`}).join('')||'<li class="empty">Liikenne sujuvaa kaikilla alueen mittauspisteillä.</li>';
+ $('flow').innerHTML=fShow.slice(0,8).map(x=>{const to=tmsDir[x.st.id]?.[x.k-1];return `<li>${sign(x.st.n)}<span>${esc(x.st.t)}${to?' → '+esc(to):''}</span><em style="color:${FC[x.lv]}">${x.spd>0?Math.round(x.spd)+' km/h':x.lv===2?'jonoa':'hidasta'}</em></li>`}).join('')||'<li class="empty">Liikenne sujuvaa kaikilla alueen mittauspisteillä.</li>';
  drawMap()}
 
 /* ---- liikennetiedotteet ---- */
