@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
-<meta name="version" content="10.5">
+<meta name="version" content="10.8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -26,8 +26,14 @@ header select,header button{background:#ffffff1f;border:1px solid #ffffff66;bord
 #test{background:repeating-linear-gradient(45deg,#ffcd00 0 .8rem,#171717 .8rem 1.6rem);color:#fff;font-weight:800;font-size:1.2rem;padding:.35rem .9rem;border-radius:.3rem;text-shadow:0 0 4px #000,0 0 4px #000}
 header select option{color:#111;background:#fff}
 .sp{flex:1}
-#clock{font-size:3rem;font-weight:800;line-height:1;min-width:8.4ch;text-align:right}
+#clock{font-size:3rem;font-weight:800;line-height:1;text-align:right}
 #clock small{font-size:.5em;font-weight:600;opacity:.85}
+/* UTC-aika erottuu Suomen ajasta: oma tumma kehystetty laatta, keltainen tunnus, pienempi koko eikä sekunteja */
+#utc{display:flex;align-items:center;background:#111a24;border:2px solid var(--yellow);border-radius:.4rem;overflow:hidden;font-size:1.6rem;font-weight:700;line-height:1;white-space:nowrap}
+#utc b{background:var(--yellow);color:#111;font-size:1.15rem;font-weight:800;padding:.5rem .55rem;align-self:stretch;display:grid;place-items:center}
+#utc span{padding:.3rem .6rem}#utc small{font-size:.95rem;font-weight:600;margin-left:.5rem;color:var(--yellow)}#utc small:empty{display:none}
+@media(max-width:1399px){header{flex-wrap:wrap}}
+#fi{display:flex;align-items:center;gap:.6rem}#fi>span{font-size:1.05rem;font-weight:700;line-height:1.1;text-align:right}
 #note{background:var(--yellow);color:#171717;font-weight:700;font-size:1.35rem;padding:.5rem 1.2rem;white-space:pre-line}
 #note:empty{display:none}
 main{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,39fr) minmax(0,32fr);min-height:0}
@@ -147,7 +153,8 @@ dialog .go{background:#fff;color:#111;font-weight:700}
   <button id="open" type="button">Asetukset</button>
   <button id="full" type="button">Koko näyttö</button>
   <span id="test" hidden>TESTIVERSIO</span><span class="sp"></span>
-  <div id="clock"></div>
+  <div id="utc" role="img"><b>UTC</b><span><span id="utcT" style="padding:0"></span><small id="utcD"></small></span></div>
+  <div id="fi"><span>Suomen<br>aika</span><div id="clock"></div></div>
 </header>
 <div id="note" role="status"></div>
 <main>
@@ -211,7 +218,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <datalist id="camL"></datalist>
     <p class="sm" id="pins"></p>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm"><b>Versio 10.5</b> (23.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
+    <p class="sm"><b>Versio 10.8</b> (25.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -510,7 +517,9 @@ const roll=ids=>{for(const id of ids){const l=$(id);if(l.matches(':hover')||l.sc
 
 /* ---- kello, asetukset, käynnistys ---- */
 if(TEST){$('test').hidden=false;document.title='TESTI – '+document.title}
-const tick=()=>{const d=new Date,t=fL.format(d);$('clock').innerHTML=fT.format(d)+'<small>.'+fS.format(d).padStart(2,'0')+'</small>';$('date').textContent=t[0].toUpperCase()+t.slice(1)};
+/* UTC-päivä näytetään vain, kun se on eri kuin Suomen päivä (Suomessa klo 0–2, kesäaikana 0–3) */
+const uT=fmt({timeZone:'UTC',hour:'2-digit',minute:'2-digit'}),uD=fmt({timeZone:'UTC',day:'numeric',month:'numeric'});
+const tick=()=>{const d=new Date,t=fL.format(d),u=uT.format(d),ud=uD.format(d),ux=ud===fD.format(d)?'':ud;$('utcT').textContent=u;$('utcD').textContent=ux;$('utc').setAttribute('aria-label','UTC-aika '+u+(ux?', '+ux:''));$('clock').innerHTML=fT.format(d)+'<small>.'+fS.format(d).padStart(2,'0')+'</small>';$('date').textContent=t[0].toUpperCase()+t.slice(1)};
 $('region').innerHTML=Object.entries(REG).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('region').value=S.region;$('note').textContent=S.note;
 $('region').onchange=e=>{S.region=e.target.value;save();step=0;turn=0;drawRoad();if(seen)drawAnn();drawFlow();husShow();run('wx');run('cam');run('hus')};
