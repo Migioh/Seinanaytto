@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
-<meta name="version" content="10.13">
+<meta name="version" content="10.14">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -70,8 +70,6 @@ section+section{border-top:1px solid var(--line)}
 .key{display:flex;gap:1.1rem;font-size:.95rem;color:var(--dim);flex-wrap:wrap}
 .key b{display:inline-block;width:1.5rem;height:.35rem;border-radius:.2rem;margin-right:.4rem;vertical-align:middle}
 #worst{height:7.6rem;flex:none}
-#flowBar{display:flex;height:.55rem;border-radius:.15rem;overflow:hidden;background:#555}#flowBar i{display:block}
-#flowN{font-size:.9rem;color:var(--dim);margin-top:-.25rem}
 #flow{height:6.3rem;flex:none}#flow li{display:flex;gap:.6rem;align-items:center;height:2.1rem}
 #flow span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#flow em{font-style:normal;font-weight:700;white-space:nowrap}
 #worst li{display:flex;gap:.6rem;align-items:center;height:2.5rem}
@@ -187,7 +185,6 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     </section>
     <section>
       <div class="hd"><h2 id="flowT">Liikenteen sujuvuus</h2><span class="up" id="uFlow">Haetaan…</span></div>
-      <div id="flowBar"></div><p id="flowN"></p>
       <ul class="list" id="flow"></ul>
     </section>
   </div>
@@ -226,7 +223,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <datalist id="camL"></datalist>
     <p class="sm" id="pins"></p>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm"><b>Versio 10.13</b> (29.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet, NHL-tulokset ESPN.</p>
+    <p class="sm"><b>Versio 10.14</b> (29.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet, NHL-tulokset ESPN.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -393,9 +390,7 @@ async function flowGet(live){
 let fShow=[];
 function drawFlow(){
  const L=fAll.filter(x=>inA(x.st.p[0],x.st.p[1]));if(!L.length&&!fAll.length)return;
- const c=[0,1,2].map(k=>L.filter(x=>x.lv===k).length),n=L.length||1;fShow=L.filter(x=>x.ok).sort((a,b)=>a.pct-b.pct);
- $('flowBar').innerHTML=c.map((v,k)=>`<i style="width:${v/n*100}%;background:${FC[k]}"></i>`).join('');
- $('flowN').textContent=`${c[0]} / ${L.length} mittaussuuntaa sujuvia`;
+ fShow=L.filter(x=>x.ok).sort((a,b)=>a.pct-b.pct);
  $('flowT').textContent=fShow.length?`Sujuvuus: hidasta ${fShow.length} kohdassa`:'Sujuvuus: liikenne sujuvaa';
  $('flow').innerHTML=fShow.slice(0,8).map(x=>{const to=tmsDir[x.st.id]?.[x.k-1];return `<li>${sign(x.st.n)}<span>${esc(x.st.t)}${to?' → '+esc(to):''}</span><em style="color:${FC[x.lv]}">${x.spd>0?Math.round(x.spd)+' km/h':x.lv===2?'jonoa':'hidasta'}</em></li>`}).join('')||'<li class="empty">Liikenne sujuvaa kaikilla alueen mittauspisteillä.</li>';
  drawMap()}
