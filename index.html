@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
-<meta name="version" content="10.15">
+<meta name="version" content="12.6">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -21,10 +21,10 @@ button,select{cursor:pointer}
 
 /* Osiot täyttävät aina kaiken tilan ylä- ja alapalkin välissä, vaikka sisältöä olisi vähän */
 .app{height:100vh;display:flex;flex-direction:column;overflow:hidden}.app>*{flex:none}.app>main{flex:1 1 0;grid-template-rows:minmax(0,1fr)}
-header{background:var(--blue);display:flex;align-items:center;gap:1.2rem;padding:.6rem 1.2rem}
+header{background:var(--blue);display:flex;align-items:center;gap:.8rem;padding:.6rem 1.2rem}
 h1{font-size:1.9rem;font-weight:800;line-height:1.1;white-space:nowrap}
 header select,header button{background:#ffffff1f;border:1px solid #ffffff66;border-radius:.35rem;padding:.35rem .8rem;min-height:2.4rem}
-#test{background:repeating-linear-gradient(45deg,#ffcd00 0 .8rem,#171717 .8rem 1.6rem);color:#fff;font-weight:800;font-size:1.2rem;padding:.35rem .9rem;border-radius:.3rem;text-shadow:0 0 4px #000,0 0 4px #000}
+#test{background:repeating-linear-gradient(45deg,#ffcd00 0 .8rem,#171717 .8rem 1.6rem);color:#fff;font-weight:800;font-size:1rem;padding:.4rem .6rem;border-radius:.3rem;text-shadow:0 0 4px #000,0 0 4px #000}
 header select option{color:#111;background:#fff}
 .sp{flex:1}
 #clock{font-size:3rem;font-weight:800;line-height:1;text-align:right}
@@ -37,6 +37,12 @@ header select option{color:#111;background:#fff}
 #fi{display:flex;align-items:center;gap:.6rem}#fi>span{font-size:1.05rem;font-weight:700;line-height:1.1;text-align:right}
 #note{background:var(--yellow);color:#171717;font-weight:700;font-size:1.35rem;padding:.5rem 1.2rem;white-space:pre-line}
 #note:empty{display:none}
+header>*{flex:none}header>.sp{flex:1 1 0}header button{white-space:nowrap}#fl{display:flex}#fl input{width:10.5rem;background:#fff;color:#111;border:0;border-radius:.35rem 0 0 .35rem;padding:.35rem .8rem;min-height:2.4rem;font-weight:700;text-transform:uppercase}#fl input::placeholder{font-weight:400;text-transform:none;color:#5b5f61}#fl button{border-radius:0 .35rem .35rem 0}
+#ft{display:flex;gap:1.6rem;align-items:center;background:#0d2f55;padding:.5rem 1.2rem;border-bottom:1px solid var(--line)}#ft:empty{display:none}
+#ft b{font-size:1.7rem;font-weight:800;line-height:1.05;display:block}#ft strong{display:block;font-size:1.3rem;font-weight:700;line-height:1.2;white-space:nowrap}#ft small{display:block;color:#c3d2e2;font-size:.92rem;white-space:nowrap}
+#ft .r{text-align:right}#ft a{color:inherit}#ft .m{flex:1;font-size:1.15rem}#ft .c{text-align:center}#ft .w{color:var(--yellow);font-weight:700}
+#ft button{background:none;border:1px solid #ffffff66;border-radius:.35rem;padding:.35rem .8rem;min-height:2.4rem}
+#ft .ln{flex:1;min-width:6rem;position:relative;height:.35rem;background:#ffffff33;border-radius:.2rem}#ft .ln i{position:absolute;left:0;top:0;bottom:0;background:#fff;border-radius:.2rem}#ft .ln svg{position:absolute;top:50%;width:2rem;height:2rem;transform:translate(-50%,-50%) rotate(90deg)}
 main{display:grid;grid-template-columns:minmax(0,29fr) minmax(0,39fr) minmax(0,32fr);min-height:0}
 main>div{display:grid;min-height:0;border-right:1px solid var(--line)}
 main>div:last-child{border:0}
@@ -144,6 +150,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
  main>.c2{order:-1}
  #map{height:70vh;flex:none}
  .list{overflow:visible}#worst,#flow{height:auto}
+ #ft{flex-wrap:wrap;gap:.7rem 1.2rem}#ft .ln{order:9;flex:1 0 100%;margin:.8rem 0}
  .hd{flex-wrap:wrap;gap:.2rem 1rem}
  td svg{width:1.3rem;height:1.3rem;margin:0}.now{font-size:1.3rem}td small{display:block}
 }
@@ -156,10 +163,11 @@ dialog .go{background:#fff;color:#111;font-weight:700}
   <select id="region" aria-label="Alue"></select>
   <button id="open" type="button">Asetukset</button>
   <button id="full" type="button">Koko näyttö</button>
-  <span id="test" hidden>TESTIVERSIO</span><span class="sp"></span>
+  <span id="test" hidden>TESTIVERSIO</span><form id="fl"><input id="flQ" placeholder="Lento tai rekisteri" aria-label="Lennon numero tai lentokoneen rekisteritunnus" autocomplete="off" spellcheck="false" maxlength="10"><button>Seuraa</button></form><span class="sp"></span>
   <div id="utc" role="img"><b>UTC</b><span><span id="utcT" style="padding:0"></span><small id="utcD"></small></span></div>
   <div id="fi"><span>Suomen<br>aika</span><div id="clock"></div></div>
 </header>
+<div id="ft"></div>
 <div id="note" role="status"></div>
 <main>
   <div class="c1">
@@ -222,8 +230,12 @@ dialog .go{background:#fff;color:#111;font-weight:700}
       <input id="fCam" list="camL" autocomplete="off"></label>
     <datalist id="camL"></datalist>
     <p class="sm" id="pins"></p>
+    <div class="two"><label>Lentojen välityspalvelu <small>Osoite, joka päättyy lennot.php</small>
+      <input id="fFnUrl" type="url" autocomplete="off" placeholder="https://"></label>
+    <label>Näyttökoodi <small>Tallentuu vain tähän selaimeen</small>
+      <input id="fFnKey" type="password" autocomplete="off"></label></div>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm"><b>Versio 10.15</b> (29.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet, NHL-tulokset ESPN.</p>
+    <p class="sm"><b>Versio 12.6</b> (30.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet, NHL-tulokset ESPN.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -259,7 +271,7 @@ const UUS=[[22.7,59.6],[22.75,59.95],[23.05,60.14],[23.4,60.2],[23.55,60.3],[23.
 /* Sama tiedosto toimii sekä oikeassa osoitteessa että testikansiossa /testi/. Testissä näkyy tunniste ja asetukset ovat omansa. */
 const TEST=/\/testi\//i.test(location.pathname),KEY='ajo2'+(TEST?'-testi':'');
 /* Versiosta 10.4 alkaen kelikameroita on kaksi, joten tallennetuista kiinnityksistä käytetään kaksi viimeisintä. */
-let S={region:'us',note:'',places:'',news:['hs','is'],pins:['C01580','C01574'],snd:false,nMax:6,nSec:60,nhl:'am'};
+let S={region:'us',note:'',places:'',news:['hs','is'],pins:['C01580','C01574'],snd:false,nMax:6,nSec:60,nhl:'am',fnUrl:'',fnKey:'',flight:null};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null'),v=o||TEST?null:JSON.parse(localStorage.getItem('ajo1')||'null');if(o)S={...S,...o};else if(v)S={...S,...v,region:'us',pins:v.pins?.length?v.pins:S.pins}}catch{}
 if(!REG[S.region])S.region='us';if(!Array.isArray(S.pins))S.pins=[];S.pins=S.pins.slice(-2);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -543,6 +555,81 @@ const roll=ids=>{for(const id of ids){const l=$(id);if(l.matches(':hover')||l.sc
  if(l.scrollTop+l.clientHeight>=l.scrollHeight-4){l.scrollTop=0;continue}
  const nx=[...l.children].find(c=>c.offsetTop+c.offsetHeight>l.scrollTop+l.clientHeight+4);if(nx)l.scrollTop=nx.offsetTop>l.scrollTop+4?nx.offsetTop:l.scrollTop+l.clientHeight}};
 
+/* ---- yhden lennon seuranta ----
+   Haku lennon numerolla (AY1332), kutsutunnuksella (FIN1332) tai koneen rekisterillä (OH-LZF). Tiedot tulevat omasta välityspalvelusta (lennot.php),
+   joka hakee ne lentoasemien rajapinnasta. Palvelun osoite ja näyttökoodi luetaan tämän selaimen asetuksista, rajapinnan avain on vain palvelimella.
+   Ajat tunnetaan vain Suomen kentiltä: kotimaan lennosta molemmat päät, ulkomaan lennosta Suomen pää. */
+const Z=t=>{if(!t)return null;const d=new Date(t);return isNaN(d)?null:d};
+const AP={HEL:'Helsinki',TMP:'Tampere',TKU:'Turku',OUL:'Oulu',RVN:'Rovaniemi',KUO:'Kuopio',VAA:'Vaasa',IVL:'Ivalo',KTT:'Kittilä',JOE:'Joensuu',KAO:'Kuusamo',KAJ:'Kajaani',KEM:'Kemi',JYV:'Jyväskylä',KOK:'Kokkola',MHQ:'Maarianhamina',ARN:'Tukholma',CPH:'Kööpenhamina',OSL:'Oslo',GOT:'Göteborg',TLL:'Tallinna',RIX:'Riika',VNO:'Vilna',LHR:'Lontoo',LGW:'Lontoo',STN:'Lontoo',MAN:'Manchester',EDI:'Edinburgh',DUB:'Dublin',CDG:'Pariisi',ORY:'Pariisi',AMS:'Amsterdam',BRU:'Bryssel',FRA:'Frankfurt',MUC:'München',BER:'Berliini',HAM:'Hampuri',DUS:'Düsseldorf',ZRH:'Zürich',GVA:'Geneve',VIE:'Wien',PRG:'Praha',BUD:'Budapest',WAW:'Varsova',GDN:'Gdansk',KRK:'Krakova',FCO:'Rooma',MXP:'Milano',VCE:'Venetsia',MAD:'Madrid',BCN:'Barcelona',AGP:'Malaga',ALC:'Alicante',PMI:'Palma',LIS:'Lissabon',ATH:'Ateena',IST:'Istanbul',AYT:'Antalya',DOH:'Doha',DXB:'Dubai',BKK:'Bangkok',HKT:'Phuket',SIN:'Singapore',HND:'Tokio',NRT:'Tokio',KIX:'Osaka',ICN:'Soul',HKG:'Hongkong',PVG:'Shanghai',DEL:'Delhi',JFK:'New York',ORD:'Chicago',LAX:'Los Angeles',DFW:'Dallas',KEF:'Reykjavik',LPA:'Gran Canaria',TFS:'Teneriffa',ACE:'Lanzarote'};
+const TYP={319:'Airbus A319',320:'Airbus A320',321:'Airbus A321','32N':'Airbus A320neo','32Q':'Airbus A321neo',333:'Airbus A330',339:'Airbus A330neo',359:'Airbus A350',351:'Airbus A350','E90':'Embraer 190',E190:'Embraer 190',AT7:'ATR 72',AT76:'ATR 72',AT75:'ATR 72','73H':'Boeing 737',738:'Boeing 737','7M8':'Boeing 737 MAX',788:'Boeing 787',789:'Boeing 787','77W':'Boeing 777'};
+const flReg=r=>/^(OH|SE|LN|OY|ES|YL|LY|EI|PH|TF|SP|HB|EC|TC|CS|9H|A6|A7|OE|OO|OK|HA|LX|LZ|YR|SX)[A-Z0-9]{3}$/.test(r)?r.slice(0,2)+'-'+r.slice(2):/^[GDFI][A-Z]{4}$/.test(r)?r[0]+'-'+r.slice(1):r;
+const flOk=q=>/^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{3,8}$/.test(q)||/^[A-Z]{5}$/.test(q);
+const flGet=async q=>{let u;try{u=new URL(S.fnUrl)}catch{throw Object.assign(Error('osoite'),{v:'osoite'})}
+ u.searchParams.set('q',q);const x=await fetch(u,{headers:{'X-Naytto':S.fnKey},cache:'no-store',signal:AbortSignal.timeout(45000)});let d=null;try{d=await x.json()}catch{}
+ if(!x.ok||!Array.isArray(d?.lennot))throw Object.assign(Error('lento '+x.status),{v:d?.virhe||'yhteys'});return d};
+const flCity=t=>AP[t]||t;
+function flRead(f){
+ const d=f.dep,a=f.arr,now=Date.now(),t=x=>Z(x?.a)||Z(x?.e)||Z(x?.s),x={id:f.id,no:f.no,reg:flReg(f.reg),type:TYP[f.tyyppi]||f.tyyppi,from:flCity(f.mista),to:flCity(f.minne),ds:Z(d?.s),as:Z(a?.s),dep:t(d),arr:t(a),live:!!(a?a.e||a.a:d?.e||d?.a)};
+ const can=/cancel/i,div=/divert/i;
+ x.bad=[d,a].some(y=>can.test(y?.st))?'Lento on peruttu':[d,a].some(y=>div.test(y?.st))?'Lento on ohjattu toiselle kentälle':'';
+ x.done=!x.bad&&!!a&&(!!a.a||/^landed/i.test(a.st));x.near=!x.done&&/^approach/i.test(a?.st||'');
+ x.gone=!x.bad&&(x.done||x.near||!!d&&(!!d.a||/^departed/i.test(d.st)));
+ /* koneen tila suomeksi, esimerkiksi "Lähtöportti suljettu"; pelkkä arvioitu aika näkyy jo muualla */
+ const s=x.gone&&!x.near?null:d||a;x.say=s&&s.fi&&!/^estimated/i.test(s.st)?s.fi:'';
+ return x}
+const flEnd=x=>x.done||(x.gone&&!x.arr),flKey=x=>x.gone||!x.dep?x.arr||x.dep:x.dep;
+/* Useasta vuorosta valitaan se, jonka seuraava tapahtuma on lähimpänä, muuten viimeksi päättynyt */
+const flPick=L=>{const now=Date.now(),X=L.map(flRead).filter(flKey),o=X.filter(x=>!flEnd(x)&&flKey(x)>now-3*36e5).sort((a,b)=>flKey(a)-flKey(b));
+ return o.find(x=>x.gone&&!x.bad)||o.find(x=>!x.bad)||o[0]||X.sort((a,b)=>flKey(b)-flKey(a))[0]||null};
+const flSame=(x,F)=>x.id===F.id||(!!F.ds&&+x.ds===F.ds)||(!!F.as&&+x.as===F.as);
+let flS=null,flM='',flT=0,flG=0;
+const flKeep=next=>{if(S.flight){S.flight={...S.flight,snap:flS,next};save()}};
+const flStop=()=>{flG++;clearTimeout(flT);S.flight=null;flS=null;flM='';$('flQ').value='';save();drawFl()};
+const flStart=q=>{S.flight={v:2,q,at:Date.now()};flS=null;flM='Haetaan lentoa…';save();drawFl();flRun()};
+const flWait=t=>{clearTimeout(flT);flT=setTimeout(flRun,Math.max(1000,Math.min(t-Date.now(),2e9)))};
+const FERR={osoite:'Välityspalvelun osoite on virheellinen. Tarkista se kohdasta Asetukset.',koodi:'Näyttökoodi ei täsmää välityspalvelun koodiin. Tarkista se kohdasta Asetukset.',asetukset:'Välityspalvelimen asetustiedosto puuttuu tai on täyttämättä.',avain:'Lentotietojen avain ei kelpaa. Tarkista se välityspalvelimelta.'};
+async function flRun(){
+ clearTimeout(flT);const F=S.flight,g=++flG;if(!F){drawFl();return}
+ if(F.gone&&Date.now()>=F.gone){flStop();return}
+ if(!S.fnUrl||!S.fnKey){flS=null;flM='Lennon seuranta tarvitsee välityspalvelun osoitteen ja näyttökoodin. Lisää ne kohdasta Asetukset.';drawFl();return}
+ let next=2;
+ try{
+  const d=await flGet(F.no||F.q.replace(/-/g,''));if(g!==flG)return;
+  const x=F.id?d.lennot.map(flRead).find(y=>flSame(y,F)):flPick(d.lennot);
+  if(x){flS=x;flM='';Object.assign(S.flight,{id:x.id,no:x.no,ds:+x.ds||F.ds||0,as:+x.as||F.as||0});
+   const old=Date.now()/1000-d.at;if(old>600)flM='Tiedot klo '+fT.format(new Date(d.at*1000));
+   const k=flKey(x),end=x.bad?Date.now()+120*MIN:flEnd(x)?Math.max(Date.now()+10*MIN,+k+60*MIN):k<Date.now()-180*MIN?Date.now()+10*MIN:0;
+   if(end){S.flight.gone=S.flight.gone?Math.min(S.flight.gone,end):end}else delete S.flight.gone;
+   next=k-Date.now()>240*MIN?10:2;
+  }else if(!F.id){flS=null;flM='Lentoa ei löytynyt. Haku kattaa Suomen kenttien lennot eilisillasta huomisaamuun.';S.flight=null;save();drawFl();return}
+  else{flM='Uutta tietoa ei saatu, viimeisin arvio näkyvissä';next=5;S.flight.gone??=Date.now()+60*MIN}
+ }catch(e){if(g!==flG)return;console.warn('lento',e);next=FERR[e.v]?30:3;flM=FERR[e.v]||'Lentotietoihin ei juuri nyt saada yhteyttä.'}
+ const t=Math.min(Date.now()+next*MIN,S.flight.gone||9e15);flKeep(t);flWait(t);drawFl()}
+const flIn=ms=>{const m=Math.max(0,Math.round(ms/MIN)),h=m/60|0;return h?h+' t '+m%60+' min':m+' min'};
+const flAt=d=>(fD.format(d)===fD.format(new Date())?'':fD.format(d)+' ')+fT.format(d);
+function drawFl(){
+ const F=S.flight,x=flS,el=$('ft'),btn='<button type="button" id="flX">Lopeta</button>';
+ if(!x){el.innerHTML=flM?`<b>${esc(F?.q||$('flQ').value)}</b><div class="m">${esc(flM)}</div>${btn}`:'';return}
+ const now=Date.now(),both=x.dep&&x.arr,p=x.done?100:x.gone&&both&&x.arr>x.dep?Math.max(0,Math.min(99,(now-x.dep)/(x.arr-x.dep)*100)):0;
+ const [t0,t1]=x.as?[x.as,x.arr]:[x.ds,x.dep],late=x.live&&t0&&t1?Math.round((t1-t0)/MIN):0;
+ const toArr=!x.arr?'':x.arr>now?'saapuu '+flIn(x.arr-now)+' kuluttua':'laskeutumassa';
+ const left=x.bad||(x.done?'laskeutunut':x.near?(x.arr>now?'lähestyy, noin '+flIn(x.arr-now):'lähestyy'):!x.gone&&x.dep?(x.dep>now?'lähtöön '+flIn(x.dep-now):'lähtö viivästyy'):x.gone&&!x.arr?'lähtenyt':x.gone&&x.arr>now?'noin '+flIn(x.arr-now)+' jäljellä':toArr);
+ const info=flM||(x.bad?'aikataulu':late>=5?late+' min myöhässä':late<=-5?-late+' min etuajassa':x.live?'aikataulussa':'aikataulun mukaan');
+ const mid=both?`<div class="ln" role="img" aria-label="Lennosta kuljettu ${Math.round(p)} %"><i style="width:${p}%"></i><svg viewBox="0 0 24 24" style="left:${p}%"><path fill="#fff" stroke="#0d2f55" d="M21 16v-2l-8-5V3.500a1.500 1.500 0 0 0-3 0V9l-8 5v2l8-2.500V19l-2 1.500V22l3.500-1 3.500 1v-1.500L13 19v-5.500z"/></svg></div>`:`<div class="m c"><strong class="${x.bad?'w':''}">${esc(left[0].toUpperCase()+left.slice(1))}</strong>${x.say&&!x.bad&&!x.near&&x.say.toLowerCase()!==left?`<small>${esc(x.say)}</small>`:''}</div>`;
+ el.innerHTML=`<div><b>${esc(x.no)}</b><small>${esc([x.reg,x.type].filter(Boolean).join(' · '))}</small></div>
+<div><strong>${esc(x.from||'Lähtöpaikka ei tiedossa')}</strong><small>${x.dep?(x.gone?'lähti ':'lähtee ')+flAt(x.dep):'ulkomaan lähtöaika ei tiedossa'}</small></div>
+${mid}
+<div class="r"><strong>${esc(x.to||'Määränpää ei tiedossa')}</strong><small class="${x.bad?'w':''}">${both?esc(left):x.arr?'saapuminen':'ulkomaan saapumisaika ei tiedossa'}</small></div>
+<div class="r"><strong>${x.arr?(x.done?'Laskeutui ':'Saapuu ')+flAt(x.arr):(x.gone?'Lähti ':'Lähtee ')+flAt(x.dep)}</strong><small class="${flM||(late>=5&&!x.bad)?'w':''}">${esc(info)}</small></div>${btn}`}
+$('fl').onsubmit=e=>{e.preventDefault();const q=$('flQ').value.toUpperCase().replace(/\s+/g,'');if(!q){flStop();return}$('flQ').value=q;$('flQ').blur();
+ if(!flOk(q.replace(/-/g,''))){clearTimeout(flT);flG++;flS=null;S.flight=null;save();flM='Tunnusta ei tunnistettu. Kirjoita esimerkiksi AY1332 tai OH-LZF.';drawFl();return}
+ flStart(q)};
+$('ft').onclick=e=>{if(e.target.id==='flX')flStop()};
+setInterval(()=>{if(flS)drawFl()},30000);
+/* Sivun latautuessa uudelleen jatketaan tallennetusta tilanteesta */
+if(S.flight&&S.flight.v!==2){S.flight=null;save()}
+if(S.flight){$('flQ').value=S.flight.q;const n=S.flight.snap;if(n){flS={...n};for(const k of ['ds','as','dep','arr'])flS[k]=n[k]?new Date(n[k]):null}else flM='Haetaan lentoa…';drawFl();flRun()}
+
 /* ---- NHL-tulosrivi ----
    Tulokset haetaan ESPN:n palvelusta. Se ei ole virallisesti tarjottu rajapinta, joten katkos ei saa vaikuttaa muuhun näyttöön. NHL:n oma palvelu ei salli hakua selaimesta.
    Pelipäivä on New Yorkin päivä, joka vaihtuu vasta klo 17 Suomen aikaa: aamulla näkyvät yön ottelut. */
@@ -576,13 +663,13 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Poistu koko näytöstä':'Koko näyttö'};
 let draft=[];
 const drawPins=()=>{$('pins').innerHTML=draft.length?'Kiinnitetty: '+draft.map(id=>`<button type="button" data-id="${esc(id)}">${esc(cams.find(c=>c.id===id)?.n||id)} – irrota</button>`).join(' '):'Ei kiinnitettyjä kameroita. Vapaat paikat vaihtuvat minuutin välein.'};
-$('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fMax').value=S.nMax;$('fSec').value=S.nSec;$('fNhl').value=S.nhl;$('fCam').value='';
+$('open').onclick=()=>{draft=[...S.pins];$('fNote').value=S.note;$('fPlaces').value=S.places;$('fPlaces').placeholder=REG[S.region][2].join(', ');$('fSnd').checked=S.snd;$('fFnUrl').value=S.fnUrl;$('fFnKey').value=S.fnKey;$('fMax').value=S.nMax;$('fSec').value=S.nSec;$('fNhl').value=S.nhl;$('fCam').value='';
  $('fNews').innerHTML=Object.entries(FEED).map(([k,v])=>`<label class="ch"><input type="checkbox" value="${k}" ${S.news.includes(k)?'checked':''}>${v[1]}</label>`).join('');drawPins();$('dlg').showModal()};
 const addCam=()=>{const c=cams.find(c=>c.n===$('fCam').value);if(c){if(!draft.includes(c.id))draft=[...draft,c.id].slice(-2);$('fCam').value='';drawPins()}};
 $('fCam').oninput=addCam;
 $('pins').onclick=e=>{if(e.target.dataset.id){draft=draft.filter(x=>x!==e.target.dataset.id);drawPins()}};
 $('cancel').onclick=()=>$('dlg').close();
-$('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd,nMax:+$('fMax').value||6,nSec:+$('fSec').value||60,nhl:$('fNhl').value};save();newsPace();$('news').scrollTop=0;$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('nhl');run('cam')};
+$('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked,oldKey=S.fnUrl+S.fnKey;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd,nMax:+$('fMax').value||6,nSec:+$('fSec').value||60,nhl:$('fNhl').value,fnUrl:$('fFnUrl').value.trim(),fnKey:$('fFnKey').value.trim()};save();if(S.flight&&S.fnUrl+S.fnKey!==oldKey)flRun();newsPace();$('news').scrollTop=0;$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('nhl');run('cam')};
 
 job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:MIN,el:'uCam'};job.flow={f:flowGet,ms:2*MIN,el:'uFlow'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};job.nhl={f:nhl,ms:2*MIN,el:'uNhl'};
 tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000,['ann','worst','flow']);let nT;const newsPace=()=>{clearInterval(nT);nT=setInterval(roll,S.nSec*1000,['news'])};newsPace();
