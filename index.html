@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ajojärjestelyn näyttö</title>
-<meta name="version" content="12.6">
+<meta name="version" content="12.7">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
 /* Värit liikennemerkeistä: opastaulun sininen, varoitusmerkin keltainen ja punainen, asfaltti, tieviivan valkoinen */
@@ -73,7 +73,8 @@ section+section{border-top:1px solid var(--line)}
 #times button[aria-pressed=true]{border-color:#fff}
 .bar{display:flex;height:.6rem;border-radius:.15rem;overflow:hidden;background:#555}
 .bar i{display:block}
-.key{display:flex;gap:1.1rem;font-size:.95rem;color:var(--dim);flex-wrap:wrap}
+.key{display:flex;gap:.4rem 1.1rem;font-size:.95rem;color:var(--dim);flex-wrap:wrap}
+.key[hidden]{display:none}#radK{gap:.2rem .5rem;font-size:.87rem;white-space:nowrap}#radK b{height:.8rem;width:.75rem;margin-right:.3rem}
 .key b{display:inline-block;width:1.5rem;height:.35rem;border-radius:.2rem;margin-right:.4rem;vertical-align:middle}
 #worst{height:7.6rem;flex:none}
 #flow{height:6.3rem;flex:none}#flow li{display:flex;gap:.6rem;align-items:center;height:2.1rem}
@@ -175,6 +176,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
       <div class="hd"><h2 id="roadT">Ajokeli</h2><span class="up" id="uRoad">Haetaan…</span></div>
       <svg id="map" role="img" aria-label="Päätieverkon ajokeli ja liikennetiedotteet kartalla"></svg>
       <div class="key"><span><b style="background:var(--ok)"></b>Normaali</span><span><b style="background:var(--yellow)"></b>Huono</span><span><b style="background:var(--red)"></b>Erittäin huono</span><span><b style="background:#6d7476;height:.15rem"></b>Ei kelitietoa</span><span><b style="background:#1f7fe0;width:.75rem;height:.75rem;border-radius:50%;border:2px solid #fff"></b>Tiedote</span><span><b style="background:var(--yellow);width:.7rem;height:.7rem;border-radius:.15rem;border:2px solid #17191a;transform:rotate(45deg)"></b>Hidas liikenne</span></div>
+      <div class="key" id="radK" hidden></div>
       <div id="times"></div>
     </section>
     <section>
@@ -235,7 +237,7 @@ dialog .go{background:#fff;color:#111;font-weight:700}
     <label>Näyttökoodi <small>Tallentuu vain tähän selaimeen</small>
       <input id="fFnKey" type="password" autocomplete="off"></label></div>
     <label class="ch"><input type="checkbox" id="fSnd">Äänimerkki uudesta onnettomuustiedotteesta</label>
-    <p class="sm"><b>Versio 12.6</b> (30.12.2026). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet, NHL-tulokset ESPN.</p>
+    <p class="sm"><b>Versio 12.7</b> (2.1.2027). Lähteet: Fintraffic / digitraffic.fi (CC BY 4.0, myös liikenteen sujuvuus), Ilmatieteen laitoksen avoin data (CC BY 4.0, myös sadetutka, värit muokattu), Tilastokeskuksen maakuntarajat (CC BY 4.0), Natural Earth, HUS Ruuhkamittari, Yle (rss2json.com-palvelun kautta), HS ja IS RSS-syötteet, NHL-tulokset ESPN.</p>
     <div class="btn"><button type="button" id="cancel">Peruuta</button><button class="go" value="ok">Tallenna</button></div>
   </form>
 </dialog>
@@ -344,6 +346,48 @@ async function geo(){
    G.raw=d.features.filter(f=>f.properties.roadNumber<1000).flatMap(f=>chain(multi(f.geometry,'LineString')).map(l=>[f.properties.roadNumber,thin(l,2e-4)]));if(sec.length)join()}];
  const R=await Promise.allSettled(part.map(async f=>{await f();geoV++;drawRoad();if(seen)drawAnn()})),bad=R.find(x=>x.reason);if(bad)throw bad.reason}
 
+/* ---- sadetutka: Ilmatieteen laitoksen avoin tutkakooste (GeoTIFF, sateen rankkuus, 1 km:n ruudut, uusi kuva 5 min välein) ---- */
+const RADS='https://fmi-opendata-radar-geotiff.s3.eu-west-1.amazonaws.com/',RADOLD=30*MIN;
+/* alaraja mm/h, väri, peittävyys, nimi */
+const RAIN=[[.1,[47,111,168],.5,'heikko'],[.5,[52,150,214],.62,'kohtalainen'],[2,[40,196,196],.7,'runsas'],[5,[196,84,214],.78,'rankka']];
+let rad=null,radErr=0,radKey='',VI=null;
+/* ETRS-TM35FIN-tasokoordinaatit metreinä (tutkakuvan koordinaatisto) */
+const tm35=(l,b)=>{const e=.0818191910428,s=Math.sin(b*RAD),[x,y]=tm(l,Math.asin(Math.tanh(Math.atanh(s)-e*Math.atanh(e*s)))/RAD),k=.9996*6367449.1458,a=8.377318e-4;return [5e5+k*(x+a*Math.cos(2*y)*Math.sinh(2*x)),k*(y+a*Math.sin(2*y)*Math.cosh(2*x))]};
+/* TIFF-kuvan LZW-purku */
+const lzw=(s,n)=>{const o=new Uint8Array(n),at=new Uint32Array(4097),ln=new Uint32Array(4097);let p=0,acc=0,nb=0,w=9,nx=258,old=-1,q=0;
+ while(q<n){while(nb<w){if(p>=s.length)return o;acc=(acc<<8|s[p++])&0xffffff;nb+=8}
+  const c=acc>>(nb-w)&(1<<w)-1;nb-=w;if(c===257)break;if(c===256){w=9;nx=258;old=-1;continue}
+  const st=q;if(c<256)o[q++]=c;else{if(old<0||c>nx||c===nx&&nx>4095)throw Error('lzw');const a=c<nx?at[c]:old,m=c<nx?ln[c]:q-old+1;for(let i=0;i<m&&q<n;i++)o[q++]=o[a+i]}
+  if(old>=0&&nx<4096){at[nx]=old;ln[nx]=st-old+1;nx++}
+  old=st;w=nx>=2047?12:nx>=1023?11:nx>=511?10:9}
+ return o};
+function tiff(buf){const v=new DataView(buf);if(v.getUint32(0)!==0x49492a00)throw Error('tiff');const t={},p=v.getUint32(4,true);
+ for(let i=0,n=v.getUint16(p,true);i<n;i++){const a=p+2+i*12,ty=v.getUint16(a+2,true),c=v.getUint32(a+4,true),z={3:2,4:4,12:8}[ty];if(!z)continue;const q=c*z>4?v.getUint32(a+8,true):a+8;t[v.getUint16(a,true)]=Array.from({length:c},(_,k)=>z===2?v.getUint16(q+k*2,true):z===4?v.getUint32(q+k*4,true):v.getFloat64(q+k*8,true))}
+ if(t[259][0]!==5||t[258][0]!==32||t[339][0]!==2||(t[317]?.[0]??1)!==1||!t[322])throw Error('tiff');
+ const W=t[256][0],H=t[257][0],T=t[322][0],U=t[323][0],nx=Math.ceil(W/T),c={};
+ /* puretaan vain ne kuvan osat, joita kartta tarvitsee */
+ const tile=i=>c[i]??=new Int32Array(lzw(new Uint8Array(buf,t[324][i],t[325][i]),T*U*4).buffer);
+ return {x:t[33922][3],y:t[33922][4],d:t[33550][0],at:(i,j)=>i<0||j<0||i>=W||j>=H?0:Math.max(0,tile((j/U|0)*nx+(i/T|0))[j%U*T+i%T])/1000}}
+async function radar(live){try{
+  let k=null;for(const a of [0,864e5]){const y=new Date(Date.now()-a).toISOString().slice(0,10).replace(/-/g,'/')+'/finradfast/',from=new Date(Date.now()-50*MIN).toISOString().replace(/\D/g,'').slice(0,12);
+   k=[...(await xml(RADS+'?list-type=2&prefix='+y+'&start-after='+y+from)).getElementsByTagNameNS('*','Key')].map(e=>e.textContent).filter(s=>/_rate_finradfast_qc\.tif$/.test(s)).sort().at(-1);if(k)break}
+  if(!k)throw Error('tutkakuva puuttuu');
+  if(k!==rad?.k){const m=k.match(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)_/),g=tiff(await get(RADS+k,'arrayBuffer'));if(!live())return;rad={k,g,t:Date.UTC(m[1],m[2]-1,m[3],m[4],m[5])}}
+ radErr=0}catch(e){radErr=1;throw e}finally{radDraw()}}
+/* Sade piirretään teiden ja nimien alle. Yli 30 min vanhaa kuvaa ei näytetä, eikä nykyistä sadetta ennustetun ajokelin päällä. */
+function radDraw(){const el=$('rad'),svg=$('map'),w=svg.clientWidth,h=svg.clientHeight;if(!el||!VI||!w||!h)return;
+ const ok=rad&&Date.now()-rad.t<RADOLD,key=step?'step':ok?rad.k:'none'+radErr;if(key===radKey)return;
+ $('radK').hidden=false;
+ if(step||!ok){radKey=key;el.innerHTML='';$('radK').innerHTML=`<span>${step?'Sadetutka näkyy vain Nyt-näkymässä':rad||radErr?'Sadetutka: ei tuoretta kuvaa':'Sadetutka: haetaan…'}</span>`;return}
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,g=rad.g,
+  [A,B,C,D]=[[0,0],[w,0],[0,h],[w,h]].map(q=>{const e=tm35(...VI(...q));return [(e[0]-g.x)/g.d-.5,(g.y-e[1])/g.d-.5]});
+ for(let j=0,o=0;j<h;j++){const v=(j+.5)/h;for(let i=0;i<w;i++,o+=4){const u=(i+.5)/w,a=(1-u)*(1-v),b=u*(1-v),e=(1-u)*v,f=u*v,X=A[0]*a+B[0]*b+C[0]*e+D[0]*f,Y=A[1]*a+B[1]*b+C[1]*e+D[1]*f,p=Math.floor(X),q=Math.floor(Y),s=X-p,t=Y-q,
+   r=(g.at(p,q)*(1-s)+g.at(p+1,q)*s)*(1-t)+(g.at(p,q+1)*(1-s)+g.at(p+1,q+1)*s)*t;
+   let n=-1;while(n<3&&r>=RAIN[n+1][0])n++;if(n<0)continue;const k=RAIN[n];d[o]=k[1][0];d[o+1]=k[1][1];d[o+2]=k[1][2];d[o+3]=k[2]*255}}
+ x.putImageData(im,0,0);radKey=key;
+ el.innerHTML=`<image width="${w}" height="${h}" href="${c.toDataURL()}"/>`;
+ $('radK').innerHTML=`<span>Sade klo ${fT.format(rad.t)}</span>`+RAIN.map(k=>`<span><b style="background:rgb(${k[1]})"></b>${k[3]}</span>`).join('')}
+
 let mKey='',V=null;
 function drawMap(){
  const svg=$('map'),w=svg.clientWidth,h=svg.clientHeight;if(!w||!h||!sec.length)return;
@@ -359,6 +403,7 @@ function drawMap(){
   let o='';
   for(const m of G.land||[])o+=`<path d="${path(m.r,1,1)}" fill="${fi||prov().includes(m.n)?'#3b3f40':'#292c2d'}" stroke="#17191a" stroke-width=".8" fill-rule="evenodd"/>`;
   if(G.lakes)o+=`<path d="${G.lakes.map(r=>path(r,.8,1)).join('')}" fill="#1c3346" fill-rule="evenodd"/>`;
+  o+='<g id="rad" pointer-events="none"></g>';
   if(G.other)o+=`<path d="${path(G.other.filter(x=>x[0]<(fi?100:1000)).map(x=>x[1]),1.2)}" fill="none" stroke="#6d7476" stroke-width="${(fi?.8:1)*f}"/>`;
   const D=sec.map(s=>[s.id,path(G.main?.[s.id]||[s.c],1)]).filter(x=>x[1]),W=(fi?2.2:3.4)*f;
   o+=`<path d="${D.map(x=>x[1]).join('')}" fill="none" stroke="#17191a" stroke-width="${W+2}" stroke-linecap="round" stroke-linejoin="round"/><g id="rds" fill="none" stroke-width="${W}" stroke-linecap="round" stroke-linejoin="round">${D.map(x=>`<path data-s="${esc(x[0])}" d="${x[1]}"/>`).join('')}</g>`;
@@ -374,7 +419,8 @@ function drawMap(){
   const cnt={};for(const s of [...sec].sort((a,b)=>a.n-b.n)){if((cnt[s.n]||0)>=(fi?1:2))continue;const m=s.c[s.c.length>>1];let nd=9,np=m;for(const l of G.main?.[s.id]||[])for(const p of l){const d=Math.hypot((p[0]-m[0])*.47,p[1]-m[1]);if(d<nd){nd=d;np=p}}
    const [x,y]=P(np[0],np[1]),n=(String(s.n).length*7+8)*f,k=8*f,q=[x-n/2,y-k,x+n/2,y+k];if(q[0]<2||q[2]>w-2||q[1]<2||q[3]>h-2||hit([q[0]-3,q[1]-3,q[2]+3,q[3]+3]))continue;B.push(q);cnt[s.n]=(cnt[s.n]||0)+1;const vt=s.n<40,kt=s.n<100;
    txt+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="${-n/2}" y="${-k}" width="${n}" height="${2*k}" rx="${3*f}" fill="${vt?'#c8102e':kt?'#ffcd00':'#fff'}" stroke="${vt?'#fff':'#111'}"/><text y="${4.2*f}" text-anchor="middle" style="font-weight:800;stroke:none;font-size:${11.5*f}px;fill:${vt?'#fff':'#111'}">${s.n}</text></g>`}
-  svg.innerHTML=o+txt+'<g id="evs"></g>';V=P}
+  svg.innerHTML=o+txt+'<g id="evs"></g>';V=P;VI=(X,Y)=>{const x=(X-w/2)/z+(x0+x1)/2,y=(h/2+low-Y)/z+(y0+y1)/2;return [Math.atan2(Math.sinh(x),Math.cos(y))/RAD+27,Math.asin(Math.sin(y)/Math.cosh(x))/RAD]};radKey=''}
+ radDraw();
  const g=$('rds'),q=[...g.children].map(e=>[e,rk({id:e.dataset.s},step)]).sort((a,b)=>a[1]-b[1]);for(const [e,k] of q)e.setAttribute('stroke',k<0?'#7c8385':['#aab1af','#ffcd00','#f0383b'][k]);g.append(...q.map(x=>x[0]));
  let o='';for(const x of [...fShow].reverse()){const [X,Y]=V(x.st.p[0],x.st.p[1]),R=5.5*f;o+=`<rect x="${(X-R).toFixed(1)}" y="${(Y-R).toFixed(1)}" width="${2*R}" height="${2*R}" rx="${1.2*f}" transform="rotate(45 ${X.toFixed(1)} ${Y.toFixed(1)})" fill="${FC[x.lv]}" stroke="#17191a" stroke-width="${2*f}"><title>${esc(x.st.t)}${x.spd>0?' '+Math.round(x.spd)+' km/h':''}</title></rect>`}
  for(const a of [...ann].reverse())if(a.p){const [X,Y]=V(a.p[0],a.p[1]),x=X.toFixed(1),y=Y.toFixed(1),R=7*f;
@@ -671,7 +717,7 @@ $('pins').onclick=e=>{if(e.target.dataset.id){draft=draft.filter(x=>x!==e.target
 $('cancel').onclick=()=>$('dlg').close();
 $('form').onsubmit=()=>{addCam();const snd=$('fSnd').checked,oldKey=S.fnUrl+S.fnKey;S={...S,note:$('fNote').value.trim(),places:$('fPlaces').value.trim(),news:[...$('fNews').querySelectorAll(':checked')].map(x=>x.value),pins:draft,snd,nMax:+$('fMax').value||6,nSec:+$('fSec').value||60,nhl:$('fNhl').value,fnUrl:$('fFnUrl').value.trim(),fnKey:$('fFnKey').value.trim()};save();if(S.flight&&S.fnUrl+S.fnKey!==oldKey)flRun();newsPace();$('news').scrollTop=0;$('note').textContent=S.note;if(snd)beep();run('wx');run('news');run('nhl');run('cam')};
 
-job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:MIN,el:'uCam'};job.flow={f:flowGet,ms:2*MIN,el:'uFlow'};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};job.nhl={f:nhl,ms:2*MIN,el:'uNhl'};
+job.ann={f:traffic,ms:MIN,el:'uAnn'};job.road={f:road,ms:5*MIN,el:'uRoad'};job.wx={f:weather,ms:10*MIN,el:'uWx'};job.news={f:news,ms:5*MIN,el:'uNews'};job.cam={f:cam,ms:MIN,el:'uCam'};job.flow={f:flowGet,ms:2*MIN,el:'uFlow'};job.rad={f:radar,ms:5*MIN};job.hus={f:hus,ms:2*MIN,el:'uHus'};job.geo={f:geo,ms:864e5};job.nhl={f:nhl,ms:2*MIN,el:'uNhl'};
 tick();setInterval(tick,1000);setInterval(stamp,15000);setInterval(roll,12000,['ann','worst','flow']);let nT;const newsPace=()=>{clearInterval(nT);nT=setInterval(roll,S.nSec*1000,['news'])};newsPace();
 Object.keys(job).forEach(run);
 addEventListener('online',()=>Object.keys(job).forEach(run));
